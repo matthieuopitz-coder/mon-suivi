@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F5F7">
+<title>Mon suivi</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#F4F5F7;--card:#fff;--line:#E2E5EA;--line2:#EEF0F3;--ink:#17202A;--mute:#5B6472;--acc:#3F4FC4;--acc-bg:#ECEEFB;--acc-ink:#26318F;--warm:#7A4209;--warm-bg:#FCF1E3;--warm-line:#F0D6B0;--seg:#ECEEF2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{max-width:480px;margin:0 auto;min-height:100vh;padding:16px 20px calc(100px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+#app.form{padding-bottom:0}
+h1{margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.01em}
+h2{margin:0;font-size:20px;line-height:26px}
+b{font-weight:600}
+.sub{color:var(--mute);font-size:14px;line-height:19px;margin:2px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;margin:0}
+.card.flush{padding:0;gap:0;overflow:hidden}
+.lbl{margin:0;font-size:12px;line-height:15px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.hint{margin:0;font-size:13px;line-height:18px;color:var(--mute)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;background:var(--seg);border-radius:14px}
+.seg button{height:44px;border:0;border-radius:10px;background:transparent;font-size:14px;font-weight:500;color:#3A4350;padding:0 4px}
+.seg button.sel{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(23,32,42,.15)}
+.seg button.warn{background:var(--warm);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #D5D9E0;background:#fff;font-size:14px;font-weight:500}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.soft{background:var(--bg)}
+.trow{display:flex;align-items:center;gap:6px;min-height:48px}
+.trow .name{flex:1;line-height:19px;min-width:0}
+.step{width:44px;height:44px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;font-size:20px;padding:0;flex:none}
+input.time{-webkit-appearance:none;appearance:none;width:84px;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;text-align:center;font-size:18px;font-weight:600;padding:0 6px;flex:none}
+input.time.sm{width:76px;font-size:15px}
+input.time::-webkit-calendar-picker-indicator{display:none}
+input.txt{width:100%;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;padding:0 12px;font-size:16px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;border-top:1px solid var(--line2);background:none;width:100%;text-align:left;min-height:56px}
+.row:first-child{border-top:0}
+.ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;background:#F1F2F5;color:var(--mute)}
+.ico.done{background:var(--acc-bg);color:var(--acc)}
+.rt{flex:1;min-width:0;display:flex;flex-direction:column}
+.rt .t{font-weight:600;line-height:20px}
+.rt .s{font-size:13px;line-height:17px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.todo{font-size:13px;font-weight:600;color:var(--acc);white-space:nowrap;display:flex}
+.pill{font-size:13px;font-weight:600;color:var(--acc);background:var(--acc-bg);padding:6px 10px;border-radius:12px;white-space:nowrap}
+.dayhead{display:flex;align-items:center;gap:4px}
+.dayhead .dt{flex:1;text-align:center;min-width:0}
+.iconbtn{width:44px;height:44px;border:0;background:none;border-radius:12px;display:flex;align-items:center;justify-content:center;padding:0;flex:none;color:var(--ink)}
+.iconbtn:disabled{opacity:.25}
+.banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--warm-bg);color:var(--warm);font-size:14px;line-height:19px;border:0;width:100%;text-align:left}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.qa{height:64px;border-radius:14px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;position:relative;padding:0}
+.qa.warm{background:var(--warm-bg);border-color:var(--warm-line);color:var(--warm);font-weight:600}
+.badge{position:absolute;top:6px;right:8px;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;padding:0 5px}
+.listrow{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line2)}
+.listrow:last-child{border-bottom:0}
+.rowbtn{flex:1;min-width:0;min-height:48px;border:0;background:none;text-align:left;padding:0;font-size:15px;display:flex;flex-direction:column;justify-content:center}
+.tag{font-size:12px;font-weight:600;color:#3A4350;background:#F1F2F5;padding:3px 8px;border-radius:8px}
+.stat{background:var(--acc-bg);border-radius:14px;padding:10px 12px}
+.stat .v{font-size:19px;line-height:24px;font-weight:700;color:var(--acc-ink)}
+.stat .l{font-size:12px;line-height:16px;color:#3A4390}
+.ends{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--mute)}
+.sym{display:flex;align-items:center;gap:8px}
+.sym .name{flex:1;line-height:19px;min-width:0}
+.sym .seg{width:204px;flex:none}
+.depuis{display:flex;align-items:center;gap:8px;background:var(--warm-bg);color:var(--warm);border-radius:12px;padding:4px 4px 4px 12px}
+.newbox{border-top:1px dashed #C9CED6;padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.suggest{border:1.5px solid var(--acc);border-radius:14px;overflow:hidden;background:#fff}
+.suggest input{width:100%;height:48px;border:0;padding:0 14px;font-size:16px;outline:none;background:#fff}
+.sug{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-top:1px solid var(--line2);background:#fff;width:100%;text-align:left;font-size:15px}
+textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;padding:10px 12px;font-size:15px;resize:vertical;background:#fff}
+.primary{min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:16px;font-weight:600;width:100%}
+.outline{min-height:48px;border-radius:14px;border:1.5px solid var(--acc);background:#fff;color:var(--acc);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:0 12px;cursor:pointer}
+.outline.warmbtn{border-color:var(--warm);color:var(--warm)}
+.link{border:0;background:none;color:var(--acc);font-weight:600;font-size:15px;min-height:44px;padding:0;display:inline-flex;align-items:center;gap:6px;align-self:flex-start}
+.link.danger{color:#B42318;align-self:center}
+.back{display:inline-flex;align-items:center;gap:4px;height:44px;border:0;background:none;padding:0;font-size:15px;font-weight:500;color:var(--acc);align-self:flex-start}
+.savebar{position:sticky;bottom:0;padding:16px 0 calc(16px + env(safe-area-inset-bottom));background:linear-gradient(rgba(244,245,247,0),var(--bg) 35%);margin-top:4px}
+.warnbox{margin:0;background:var(--warm-bg);color:var(--warm);border-radius:12px;padding:10px 12px;font-size:14px;line-height:19px}
+.dots{display:flex;gap:3px;flex:none}
+.dot{width:8px;height:8px;border-radius:4px;background:#D5D9E0}
+.dot.on{background:var(--acc)}
+.favbtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#fff;min-height:52px;width:100%}
+.nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.nav button{height:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:500;color:var(--mute)}
+.nav button.on{color:var(--acc)}
+.overlay{position:fixed;inset:0;background:rgba(23,32,42,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:20px 20px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:#17202A;color:#fff;border-radius:12px;padding:8px 8px 8px 14px;font-size:14px;display:flex;gap:8px;align-items:center;z-index:30;width:max-content;max-width:90vw;min-height:44px}
+#toast[hidden]{display:none}
+#toast button{border:0;background:none;color:#B9C1FF;font-weight:700;min-height:36px;padding:0 8px}
+.footer{text-align:center;color:var(--mute);font-size:12px;padding:8px 0 16px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" hidden></div>
+<script type="module">
+const VERSION = 'V1.01';
+
+// ===================== CONFIGURATION FIREBASE =====================
+// Remplace ce bloc par celui copié depuis la console Firebase
+// (Paramètres du projet > Vos applications > Configuration du SDK).
+// Tant que apiKey vaut "COLLE_ICI", l'appli marche en mode local.
+const firebaseConfig = {
+  apiKey: "COLLE_ICI",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+// ==================================================================
+
+const FB_ON = !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('COLLE');
+const FB_V = '10.12.2';
+const LS_KEY = 'monSuivi.v1';
+const FORMS = ['nuit', 'repas', 'ressenti'];
+
+/* ---------- Constantes ---------- */
+const MOMENTS = [
+  { id: 'matin', nom: 'Matin', titre: 'Ressenti du matin', court: 'ressenti du matin', save: 'Enregistrer le matin', defDepuis: '10:00' },
+  { id: 'apresmidi', nom: 'Après-midi', titre: "Ressenti de l'après-midi", court: "ressenti de l'après-midi", save: "Enregistrer l'après-midi", defDepuis: '15:00' },
+  { id: 'soiree', nom: 'Soirée', titre: 'Ressenti de la soirée', court: 'ressenti du soir', save: 'Enregistrer la soirée', defDepuis: '21:00' }
+];
+const REPAS = [
+  { id: 'petitdej', nom: 'Petit déj', court: 'petit déj', save: 'Enregistrer le petit déj', defH: '07:30' },
+  { id: 'dejeuner', nom: 'Déjeuner', court: 'déjeuner', save: 'Enregistrer le déjeuner', defH: '12:30' },
+  { id: 'encas', nom: 'Encas', court: 'encas', save: "Enregistrer l'encas", defH: '16:00' },
+  { id: 'diner', nom: 'Dîner', court: 'dîner', save: 'Enregistrer le dîner', defH: '20:00' }
+];
+const SYMS = [
+  { id: 'fatigue', nom: 'Fatigué', court: 'fatigué' },
+  { id: 'nausee', nom: 'Nauséeux', court: 'nauséeux' },
+  { id: 'brouillard', nom: 'Esprit embrouillé', court: 'esprit embrouillé' },
+  { id: 'ballonne', nom: 'Ballonné', court: 'ballonné', warm: true }
+];
+const BOISSONS = [
+  { id: 'eau', nom: 'Eau', max: 1 },
+  { id: 'alcool', nom: 'Alcool', max: 4 },
+  { id: 'gazeux', nom: 'Gazeux', max: 3 },
+  { id: 'cafe', nom: 'Café', max: 3 },
+  { id: 'the', nom: 'Thé', max: 3 }
+];
+const EVT = {
+  cafe: { nom: 'Café', ico: 'cup' }, the: { nom: 'Thé', ico: 'tea' }, alcool: { nom: 'Alcool', ico: 'wine' },
+  gazeux: { nom: 'Boisson gazeuse', ico: 'bubbles' }, sieste: { nom: 'Micro-sieste', ico: 'zz' },
+  transit: { nom: 'Transit', ico: 'transit' }, ballonne: { nom: 'Ballonné', ico: 'wave' }
+};
+const F = { ble: 'Blé / gluten', lait: 'Produits laitiers', legu: 'Légumineuses', oignon: 'Oignon / ail', choux: 'Choux', fruits: 'Fruits', legumes: 'Légumes', fecu: 'Féculents', prot: 'Viande / poisson / œufs', gras: 'Gras / frit', epice: 'Épicé', sucre: 'Sucré', edul: 'Édulcorants', indus: 'Plat industriel' };
+const FAMILLES = Object.values(F);
+const SEED = [
+  ['Pain', [F.ble]], ['Pain complet', [F.ble]], ['Biscottes', [F.ble]], ['Céréales', [F.ble, F.sucre]], ["Flocons d'avoine", [F.ble]], ['Croissant', [F.ble, F.gras]], ['Brioche', [F.ble, F.sucre]],
+  ['Beurre', [F.lait, F.gras]], ['Confiture', [F.sucre, F.fruits]], ['Miel', [F.sucre]], ['Pâte à tartiner', [F.sucre, F.gras]],
+  ['Lait', [F.lait]], ['Yaourt', [F.lait]], ['Fromage', [F.lait]], ['Fromage blanc', [F.lait]],
+  ['Œufs', [F.prot]], ['Jambon', [F.prot]], ['Poulet', [F.prot]], ['Bœuf', [F.prot]], ['Porc', [F.prot]], ['Poisson', [F.prot]], ['Saumon', [F.prot]], ['Thon', [F.prot]],
+  ['Pâtes', [F.ble, F.fecu]], ['Riz', [F.fecu]], ['Pommes de terre', [F.fecu]], ['Frites', [F.fecu, F.gras]], ['Purée', [F.fecu, F.lait]], ['Semoule', [F.ble, F.fecu]],
+  ['Lentilles', [F.legu]], ['Pois chiches', [F.legu]], ['Haricots rouges', [F.legu]], ['Houmous', [F.legu, F.oignon]],
+  ['Salade verte', [F.legumes]], ['Tomates', [F.legumes]], ['Carottes', [F.legumes]], ['Courgettes', [F.legumes]], ['Haricots verts', [F.legumes]], ['Brocoli', [F.choux, F.legumes]], ['Chou-fleur', [F.choux, F.legumes]], ['Oignon', [F.oignon]], ['Ail', [F.oignon]], ['Soupe de légumes', [F.legumes]],
+  ['Pizza', [F.ble, F.lait, F.gras]], ['Lasagnes', [F.ble, F.lait, F.prot]], ['Quiche', [F.ble, F.lait, F.prot, F.gras]], ['Burger', [F.ble, F.prot, F.gras]], ['Sandwich', [F.ble]], ['Plat préparé', [F.indus]],
+  ['Pomme', [F.fruits]], ['Banane', [F.fruits]], ['Orange', [F.fruits]], ['Compote', [F.fruits, F.sucre]], ['Chocolat', [F.sucre, F.gras]], ['Gâteau', [F.ble, F.sucre, F.gras]], ['Biscuits', [F.ble, F.sucre]], ['Chewing-gum sans sucre', [F.edul]]
+];
+const DEF_PRODUITS = [
+  { id: 'melatonine', nom: 'Mélatonine', unite: 'mg', doses: [2, 3, 4, 5] },
+  { id: 'zopiclone', nom: 'Zopiclone', unite: 'cp', doses: [0.25, 0.5] },
+  { id: 'urbanyl', nom: 'Urbanyl', unite: 'cp', doses: [0.25, 0.5] }
+];
+
+/* ---------- Icônes ---------- */
+const I = {
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  cup: '<path d="M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/>',
+  tea: '<path d="M5 10h11v3a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M10 10V6l3-2"/>',
+  wine: '<path d="M8 3h8l-1 6a3 3 0 0 1-6 0z"/><path d="M12 12v8M8 21h8"/>',
+  bubbles: '<circle cx="8" cy="15" r="3"/><circle cx="15" cy="8" r="2.5"/><circle cx="17" cy="16" r="1.5"/>',
+  apple: '<path d="M12 8c-4-2-8 1-7 6s4 8 7 6c3 2 6-1 7-6s-3-8-7-6z"/><path d="M12 8c0-2 1-3 3-4"/>',
+  zz: '<path d="M4 9h6l-6 7h6M14 5h6l-6 7h6"/>',
+  transit: '<path d="M12 3v13M7 11l5 5 5-5M5 20h14"/>',
+  wave: '<path d="M3 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>',
+  pill: '<g transform="rotate(-45 12 12)"><rect x="3" y="8.5" width="18" height="7" rx="3.5"/><path d="M12 8.5v7"/></g>',
+  fork: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/>',
+  face: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2M9 9.5h.01M15 9.5h.01"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  chart: '<path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>',
+  redo: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
+  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  up: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
+  skip: '<circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/>'
+};
+const ic = (n, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const CHECK = '<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Rempli" style="flex:none"><circle cx="12" cy="12" r="11" fill="#3F4FC4"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/* ---------- Outils ---------- */
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const nowHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const logicalToday = () => ymd(new Date(Date.now() - 4 * 3600e3)); // la journée bascule à 4 h du matin
+const toMin = hm => { if (!hm) return null; const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
+const fromMin = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+const nightMin = hm => { const m = toMin(hm); return m == null ? null : (m - 18 * 60 + 1440) % 1440; };
+const dayMin = hm => { const m = toMin(hm); return m == null ? 9999 : (m - 240 + 1440) % 1440; };
+const diff = (a, b) => (a != null && b != null && b >= a) ? b - a : null;
+const dur = m => { if (m == null || isNaN(m)) return '–'; const h = Math.floor(m / 60), mm = m % 60; return h ? h + ' h ' + pad(mm) : mm + ' min'; };
+const hmShort = hm => hm ? hm.replace(/^0(\d):/, '$1:') : '';
+const newId = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').toLowerCase().trim();
+const slug = s => norm(s).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const clone = o => JSON.parse(JSON.stringify(o ?? null));
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const fmt = (s, o) => new Intl.DateTimeFormat('fr-FR', o).format(parseYmd(s));
+const dateLong = s => cap(fmt(s, { weekday: 'long', day: 'numeric', month: 'long' }));
+const dateShort = s => cap(fmt(s, { weekday: 'short', day: 'numeric', month: 'short' }));
+const nightTitle = s => {
+  const p = addDays(s, -1), a = parseYmd(p), b = parseYmd(s);
+  return a.getMonth() === b.getMonth() ? `Nuit du ${a.getDate()} au ${b.getDate()} ${fmt(s, { month: 'short' })}` : `Nuit du ${a.getDate()} ${fmt(p, { month: 'short' })} au ${b.getDate()} ${fmt(s, { month: 'short' })}`;
+};
+const num = n => String(Math.round(n * 100) / 100).replace('.', ',');
+const FRAC = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+const doseTxt = (d, unite) => {
+  if (unite === 'cp') { const w = Math.floor(d), r = Math.round((d - w) * 100) / 100; const t = (w ? w + (r ? ' ' : '') : '') + (r ? (FRAC[r] || num(r)) : ''); return (t || '0') + ' cp'; }
+  return num(d) + ' ' + unite;
+};
+const parseDose = t => {
+  t = String(t).trim().replace(',', '.');
+  const m = { '¼': .25, '½': .5, '¾': .75 }; if (m[t] != null) return m[t];
+  if (/^\d+\/\d+$/.test(t)) { const [a, b] = t.split('/').map(Number); return b ? a / b : NaN; }
+  return parseFloat(t);
+};
+const joinFr = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+const plural = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
+const currentMoment = () => { const h = new Date().getHours(); return (h >= 4 && h < 12) ? 'matin' : (h >= 4 && h < 18) ? 'apresmidi' : 'soiree'; };
+const round15 = hm => fromMin(Math.round(toMin(hm) / 15) * 15);
+
+/* ---------- Données ---------- */
+function withDefaults(s) {
+  s = s ? clone(s) : {};
+  s.heures = Object.assign({ coucher: '23:00', endormissement: '23:30', reveil: '07:00', lever: '07:15' }, s.heures || {});
+  if (!Array.isArray(s.produits)) s.produits = clone(DEF_PRODUITS);
+  if (!Array.isArray(s.alims)) s.alims = SEED.map(([nom, f]) => ({ nom, f, n: 0 }));
+  if (!Array.isArray(s.favoris)) s.favoris = [];
+  if (!Array.isArray(s.symptomesPerso)) s.symptomesPerso = [];
+  return s;
+}
+function normDay(d, date) {
+  d = d || {};
+  return { date: d.date || date, nuit: d.nuit || null, repas: d.repas || {}, encas: d.encas || [], ressenti: d.ressenti || {}, events: d.events || [], maj: d.maj || 0 };
+}
+
+const Store = {
+  mode: 'local', days: {}, settings: null, user: null, fb: null, refs: null,
+  async init() {
+    if (FB_ON) return this.initFb();
+    this.mode = 'local';
+    const raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    this.days = {};
+    Object.entries(raw?.days || {}).forEach(([k, v]) => this.days[k] = normDay(v, k));
+    this.settings = withDefaults(raw?.settings);
+  },
+  async initFb() {
+    const base = `https://www.gstatic.com/firebasejs/${FB_V}/`;
+    const [A, AU, FS] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const app = A.initializeApp(firebaseConfig);
+    const auth = AU.getAuth(app);
+    let db;
+    try { db = FS.initializeFirestore(app, { localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }); }
+    catch (e) { db = FS.getFirestore(app); }
+    this.fb = { AU, FS, auth, db };
+    this.user = await new Promise((res, rej) => {
+      const unsub = AU.onAuthStateChanged(auth, u => {
+        if (u) { unsub(); res(u); }
+        else AU.signInAnonymously(auth).catch(e => { unsub(); rej(e); });
+      });
+    });
+    this.mode = 'fb';
+    const uid = this.user.uid;
+    this.refs = { days: FS.collection(db, 'users', uid, 'days'), settings: FS.doc(db, 'users', uid, 'meta', 'settings') };
+    this.settings = withDefaults(null);
+    await new Promise(res => {
+      let gotS = false, gotD = false;
+      const done = () => { if (gotS && gotD) res(); };
+      setTimeout(res, 6000);
+      FS.onSnapshot(this.refs.settings, s => {
+        if (s.exists()) this.settings = withDefaults(s.data());
+        else if (!s.metadata.fromCache && !this.created) { this.created = true; this.firstLaunch(); }
+        if (s.exists() || !s.metadata.fromCache) { if (!gotS) { gotS = true; done(); } else onRemote(); }
+      }, e => { console.error(e); gotS = true; done(); });
+      FS.onSnapshot(this.refs.days, snap => {
+        const d = {}; snap.forEach(doc => d[doc.id] = normDay(doc.data(), doc.id));
+        this.days = d;
+        if (!gotD) { gotD = true; done(); } else onRemote();
+      }, e => { console.error(e); gotD = true; done(); });
+    });
+  },
+  firstLaunch() {
+    // Première connexion : on transfère les données saisies en mode local, s'il y en a
+    const raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (raw && raw.days && Object.keys(raw.days).length) {
+      this.settings = withDefaults(raw.settings);
+      Object.entries(raw.days).forEach(([k, v]) => { this.days[k] = normDay(v, k); this.saveDay(k); });
+      localStorage.setItem(LS_KEY + '.migre', JSON.stringify(raw));
+      localStorage.removeItem(LS_KEY);
+      setTimeout(() => toast('Tes données locales ont été transférées en ligne'), 500);
+    }
+    this.saveSettings();
+  },
+  saveDay(date) {
+    const d = this.days[date]; if (!d) return;
+    d.maj = Date.now();
+    if (this.mode === 'fb') { const { FS } = this.fb; FS.setDoc(FS.doc(this.refs.days, date), clone(d)).catch(e => toast('Erreur de sauvegarde : ' + (e.code || e.message))); }
+    else this.persistLocal();
+  },
+  saveSettings() {
+    if (this.mode === 'fb') { const { FS } = this.fb; FS.setDoc(this.refs.settings, clone(this.settings)).catch(e => toast('Erreur de sauvegarde : ' + (e.code || e.message))); }
+    else this.persistLocal();
+  },
+  persistLocal() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ days: this.days, settings: this.settings })); }
+    catch (e) { toast("Stockage plein : exporte une sauvegarde"); }
+  },
+  async google() {
+    const { AU, auth } = this.fb; const provider = new AU.GoogleAuthProvider();
+    try { const r = await AU.linkWithPopup(auth.currentUser, provider); this.user = r.user; toast('Compte Google lié'); render(); }
+    catch (e) {
+      if (e.code === 'auth/credential-already-in-use' || e.code === 'auth/email-already-in-use') {
+        const n = Object.keys(this.days).length;
+        if (!confirm('Ce compte Google contient déjà des données. Les charger sur ce téléphone ?' + (n ? `\n\nLes ${n} jour(s) saisis ici sans compte seront remplacés.` : ''))) return;
+        const cred = AU.GoogleAuthProvider.credentialFromError(e);
+        await AU.signInWithCredential(auth, cred); location.reload();
+      } else if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast('Erreur : ' + (e.code || e.message));
+    }
+  }
+};
+const getDay = date => Store.days[date] || normDay(null, date);
+const ensureDay = date => (Store.days[date] = Store.days[date] || normDay(null, date));
+const prod = id => Store.settings.produits.find(p => p.id === id);
+const findAlim = nom => Store.settings.alims.find(a => norm(a.nom) === norm(nom));
+const famillesOf = list => [...new Set(list.flatMap(n => findAlim(n)?.f || []))];
+const allSyms = () => [...SYMS.map(s => ({ ...s, col: s.id })), ...Store.settings.symptomesPerso.map(s => ({ id: s.id, nom: s.nom, court: s.nom.toLowerCase(), col: slug(s.nom) }))];
+function lastNight(date) {
+  for (let i = 1; i <= 14; i++) { const n = Store.days[addDays(date, -i)]?.nuit; if (n && n.complete) return n; }
+  return null;
+}
+function lastPrise() {
+  const keys = Object.keys(Store.days).sort().reverse().slice(0, 30);
+  for (const k of keys) { const p = Store.days[k].nuit?.prises; if (p && p.length) return [...p].sort((a, b) => nightMin(a.heure) - nightMin(b.heure))[0]; }
+  return null;
+}
+function lastDose(pid) {
+  const keys = Object.keys(Store.days).sort().reverse().slice(0, 30);
+  for (const k of keys) { const p = (Store.days[k].nuit?.prises || []).filter(x => x.produit === pid); if (p.length) return p[p.length - 1].dose; }
+  return null;
+}
+function habitHeure(type) {
+  const keys = Object.keys(Store.days).filter(k => k < S.date).sort().reverse().slice(0, 14);
+  for (const k of keys) { const r = Store.days[k].repas?.[type]; if (r && r.heure && !r.saute) return r.heure; }
+  return REPAS.find(r => r.id === type).defH;
+}
+
+/* ---------- Statut d'une journée ---------- */
+function nuitSub(n) {
+  const k = n?.prises?.length || 0;
+  if (n && n.complete) return `${hmShort(n.endormissement)} → ${hmShort(n.reveil)} · ${dur(diff(nightMin(n.endormissement), nightMin(n.reveil)))}${k ? ' · ' + plural(k, 'prise') : ''}`;
+  if (k) return `${plural(k, 'prise')} · horaires à compléter`;
+  return 'Pas encore remplie';
+}
+function repasSub(r) {
+  if (!r) return 'Pas encore rempli';
+  if (r.saute) return 'Repas sauté';
+  return `${hmShort(r.heure)} · ${r.aliments.join(', ') || 'boissons seulement'}`;
+}
+function ressentiSub(r) {
+  if (!r) return 'Pas encore rempli';
+  const p = [];
+  if (r.energie) p.push(`Énergie ${r.energie}/5`);
+  allSyms().forEach(s => { const v = r.sym?.[s.id] || 0; if (v) p.push(`${s.court} (${v === 2 ? 'fort' : 'léger'})`); });
+  if (r.transit) p.push(`transit ${r.transit}/5`);
+  return p.join(' · ') || 'Rien à signaler';
+}
+function status(d) {
+  const R = id => REPAS.find(r => r.id === id), M = id => MOMENTS.find(m => m.id === id);
+  const rp = id => ({ id, nom: R(id).nom, court: R(id).court, ico: 'fork', done: !!d.repas[id], sub: repasSub(d.repas[id]), v: 'repas', s: id });
+  const rs = id => ({ id, nom: M(id).titre, court: M(id).court, ico: 'face', done: !!d.ressenti[id], sub: ressentiSub(d.ressenti[id]), v: 'ressenti', s: id });
+  const out = [
+    { id: 'nuit', nom: 'Nuit', court: 'nuit', ico: 'moon', done: !!(d.nuit && d.nuit.complete), sub: nuitSub(d.nuit), v: 'nuit', s: '' },
+    rp('petitdej'), rs('matin'), rp('dejeuner'), rs('apresmidi'), rp('diner'), rs('soiree')
+  ];
+  out[1].ico = 'cup';
+  return out;
+}
+
+/* ---------- État de l'interface ---------- */
+const S = { view: 'jour', main: 'jour', date: logicalToday(), lastLt: logicalToday(), sub: null, draft: null, sheet: null, np: null, encasId: null, alimQ: '', alimFilter: '', prefill: '', scrollMain: 0 };
+const app = document.getElementById('app');
+
+function openDraft() {
+  const d = getDay(S.date);
+  S.alimQ = '';
+  if (S.view === 'nuit') {
+    const n = d.nuit;
+    if (n && n.complete) { S.draft = clone(n); S.prefill = ''; }
+    else {
+      const ln = lastNight(S.date), h = ln || Store.settings.heures;
+      S.draft = { coucher: h.coucher, endormissement: h.endormissement, reveil: h.reveil, lever: h.lever, reveils: null, qualite: null, prises: clone(n?.prises || []) };
+      S.prefill = ln ? 'Pré-remplie avec ta nuit précédente' : 'Pré-remplie avec tes heures habituelles';
+    }
+    initNp(S.draft.coucher || '23:00');
+  }
+  if (S.view === 'repas') {
+    const t = S.sub;
+    let ex = null;
+    if (t === 'encas') ex = S.encasId ? d.encas.find(e => e.id === S.encasId) : null;
+    else ex = d.repas[t];
+    S.draft = ex ? clone(ex) : { heure: t === 'encas' && S.date === logicalToday() ? nowHM() : habitHeure(t), aliments: [], boissons: {}, quantite: 'normal', note: '', saute: false };
+    S.draft.boissons = S.draft.boissons || {};
+  }
+  if (S.view === 'ressenti') {
+    const ex = d.ressenti[S.sub];
+    S.draft = ex ? clone(ex) : { energie: null, humeur: null, stress: null, sym: {}, ballonneDepuis: null, transit: null, note: '' };
+    S.draft.sym = S.draft.sym || {};
+    allSyms().forEach(s => { if (S.draft.sym[s.id] == null) S.draft.sym[s.id] = 0; });
+  }
+}
+function initNp(heure) {
+  const P = Store.settings.produits; const lp = lastPrise();
+  const pid = (lp && prod(lp.produit)) ? lp.produit : P[0]?.id;
+  const pr = prod(pid); const ld = pid ? lastDose(pid) : null;
+  S.np = { produit: pid, dose: ld != null ? ld : pr?.doses[0], heure };
+}
+function goForm(view, sub, extra = {}) {
+  S.scrollMain = window.scrollY;
+  S.view = view; S.sub = sub || null; S.encasId = extra.encasId || null; S.sheet = null;
+  openDraft();
+  history.pushState({ f: 1 }, '');
+  render(); window.scrollTo(0, 0);
+}
+function openSheet(sh) { S.sheet = sh; history.pushState({ s: 1 }, ''); render(); }
+function closeSheet() { if (S.sheet) history.back(); }
+window.addEventListener('popstate', () => {
+  if (S.sheet) { S.sheet = null; render(); return; }
+  if (FORMS.includes(S.view)) { S.view = S.main; S.draft = null; render(); window.scrollTo(0, S.scrollMain); }
+});
+function onRemote() { if (!FORMS.includes(S.view) && !S.sheet) render(); }
+
+let toastTimer;
+function toast(msg, undo) {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" id="undoBtn">Annuler</button>' : ''}`;
+  t.hidden = false;
+  if (undo) document.getElementById('undoBtn').onclick = () => { undo(); t.hidden = true; };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, undo ? 5000 : 2600);
+}
+
+/* ---------- Petits composants ---------- */
+const seg = (items, sel, a, extra = '') => `<div class="seg">${items.map(([v, l]) => `<button type="button" class="${sel != null && String(v) === String(sel) ? 'sel' : ''}" data-a="${a}" data-v="${v}" ${extra}>${l}</button>`).join('')}</div>`;
+const stepper = (f, val, step = 5, label = 'Heure') => `<button type="button" class="step" data-a="stepT" data-f="${f}" data-d="-${step}" aria-label="Moins ${step} minutes">−</button><input type="time" class="time" value="${val || ''}" data-ch="t" data-f="${f}" aria-label="${esc(label)}"><button type="button" class="step" data-a="stepT" data-f="${f}" data-d="${step}" aria-label="Plus ${step} minutes">+</button>`;
+const timeRow = (label, f, val, sub = '', step = 5) => `<div class="trow"><span class="name">${label}${sub ? `<br><span class="hint" style="font-size:12px">${sub}</span>` : ''}</span>${stepper(f, val, step, label)}</div>`;
+const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+const backBtn = () => `<button type="button" class="back" data-a="back">${ic('chevL', 20, 2.2)}${{ jour: "Aujourd'hui", historique: 'Historique', analyse: 'Analyse', reglages: 'Réglages' }[S.main]}</button>`;
+const evLabel = e => e.type === 'sieste' ? `Micro-sieste · ${e.val} min` : e.type === 'transit' ? `Transit · ${e.val}/5` : e.type === 'ballonne' ? `Ballonné · ${e.val === 2 ? 'fort' : 'léger'}` : EVT[e.type].nom;
+const boissonLabel = (b, n) => b.id === 'alcool' && n ? `Alcool · ${plural(n, 'verre')}` : (n > 1 ? `${b.nom} · ${n}` : b.nom);
+
+/* ---------- Écran : Aujourd'hui ---------- */
+function vJour() {
+  const lt = logicalToday(), date = S.date, d = getDay(date), st = status(d);
+  const nDone = st.filter(x => x.done).length;
+  const title = date === lt ? "Aujourd'hui" : date === addDays(lt, -1) ? 'Hier' : dateShort(date);
+  let banner = '';
+  if (date === lt) {
+    const y = addDays(lt, -1);
+    const used = Object.keys(Store.days).some(k => k <= y);
+    const miss = status(getDay(y)).filter(x => !x.done).map(x => x.court);
+    if (used && miss.length) banner = `<button type="button" class="banner" data-a="openDay" data-d="${y}">${ic('alert')}<span style="flex:1"><b>Hier</b> : ${miss.length > 3 ? miss.length + ' éléments' : esc(joinFr(miss))} à compléter</span><b style="white-space:nowrap">Compléter</b></button>`;
+  }
+  const rows = st.map(x => `<button type="button" class="row" data-a="open" data-v="${x.v}" data-s="${x.s}"><span class="ico ${x.done ? 'done' : ''}">${ic(x.ico)}</span><span class="rt"><span class="t">${x.nom}</span><span class="s">${esc(x.sub)}</span></span>${x.done ? CHECK : '<span class="todo">À remplir</span>'}</button>`).join('');
+  const enc = [...d.encas].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
+  const encRow = `<button type="button" class="row" data-a="open" data-v="repas" data-s="encas"><span class="ico ${enc.length ? 'done' : ''}">${ic('apple')}</span><span class="rt"><span class="t">Encas</span><span class="s">${enc.length ? esc(enc.map(e => hmShort(e.heure) + ' ' + e.aliments.join(', ')).join(' · ')) : 'Aucun'}</span></span><span class="todo">${ic('plus', 20, 2.2)}</span></button>`;
+  const Q = [['cafe', 'cup', 'Café'], ['the', 'tea', 'Thé'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['encas', 'apple', 'Encas'], ['sieste', 'zz', 'Micro-sieste'], ['transit', 'transit', 'Transit'], ['ballonne', 'wave', 'Ballonné'], ['prise', 'pill', 'Prise nuit']];
+  const cnt = t => t === 'encas' ? enc.length : t === 'prise' ? 0 : d.events.filter(e => e.type === t).length;
+  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${t === 'ballonne' ? 'warm' : ''}" data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
+  const evs = [...d.events].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
+  const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span><span style="flex:1;min-width:0">${evLabel(e)}</span><input type="time" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
+  return `
+  <div class="dayhead">
+    <button type="button" class="iconbtn" data-a="dayPrev" aria-label="Jour précédent">${ic('chevL', 24)}</button>
+    <div class="dt"><h1>${title}</h1><p class="sub">${dateLong(date)}</p></div>
+    <button type="button" class="iconbtn" data-a="dayNext" ${date >= lt ? 'disabled' : ''} aria-label="Jour suivant">${ic('chevR', 24)}</button>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;min-height:44px"><span class="pill">${nDone} / 7 remplis</span>${date !== lt ? `<button type="button" class="link" data-a="dayToday" style="align-self:center">Revenir à aujourd'hui</button>` : ''}</div>
+  ${banner}
+  <section class="card flush">${rows}${encRow}</section>
+  <p class="lbl" style="margin-top:4px">Ajout rapide · l'heure est notée</p>
+  <div class="grid3">${quick}</div>
+  ${journal}`;
+}
+
+/* ---------- Écran : Nuit ---------- */
+function npFields() {
+  const P = Store.settings.produits, np = S.np, pr = prod(np.produit);
+  return `<div class="chips">${P.map(p => `<button type="button" class="chip ${p.id === np.produit ? 'on' : ''}" data-a="npProd" data-id="${p.id}">${esc(p.nom)}</button>`).join('')}</div>
+  ${pr ? `<div class="chips">${pr.doses.map(x => `<button type="button" class="chip ${x === np.dose ? 'on' : ''}" data-a="npDose" data-v="${x}">${doseTxt(x, pr.unite)}</button>`).join('')}</div>` : ''}
+  ${timeRow('Heure de prise', 'np', np.heure)}`;
+}
+function vNuit() {
+  const D = S.draft, date = S.date;
+  const c = nightMin(D.coucher), e = nightMin(D.endormissement), r = nightMin(D.reveil), l = nightMin(D.lever);
+  const vals = [c, e, r, l].filter(v => v != null);
+  const ordered = vals.every((v, i) => i === 0 || v >= vals[i - 1]);
+  const seen = {};
+  const prises = [...D.prises].sort((a, b) => nightMin(a.heure) - nightMin(b.heure));
+  const prRows = prises.map(p => {
+    const pr = prod(p.produit), rep = seen[p.produit]; seen[p.produit] = true;
+    return `<div class="listrow"><input type="time" class="time sm" value="${p.heure}" data-ch="priseTime" data-id="${p.id}" aria-label="Heure de prise"><span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span><b>${esc(pr?.nom || p.produit)}</b> · ${doseTxt(p.dose, pr?.unite || '')}</span>${rep ? '<span class="tag">reprise</span>' : ''}</span><button type="button" class="iconbtn" data-a="priseDel" data-id="${p.id}" aria-label="Supprimer la prise">${ic('x', 18)}</button></div>`;
+  }).join('');
+  const exists = !!getDay(date).nuit;
+  return `${backBtn()}
+  <div><h1>${nightTitle(date)}</h1>${S.prefill ? `<p class="sub">${S.prefill}</p>` : ''}</div>
+  <section class="card"><p class="lbl">Horaires</p>
+    ${timeRow('Coucher', 'coucher', D.coucher)}
+    ${timeRow('Endormissement', 'endormissement', D.endormissement, 'estimé')}
+    ${timeRow('Réveil', 'reveil', D.reveil)}
+    ${timeRow('Lever', 'lever', D.lever)}
+    ${ordered ? '' : '<p class="warnbox">Les heures ne se suivent pas : vérifie-les.</p>'}
+  </section>
+  <div class="grid3">${stat(dur(diff(c, l)), 'au lit')}${stat(dur(diff(e, r)), 'de sommeil')}${stat(dur(diff(c, e)), "pour s'endormir")}</div>
+  <section class="card"><p class="lbl">Réveils dans la nuit</p>
+    ${seg([['0', 'Aucun'], ['1-2', '1 – 2'], ['3+', '3 et +']], D.reveils, 'nv', 'data-f="reveils"')}
+    <p class="lbl" style="margin-top:6px">Qualité ressentie</p>
+    ${seg([1, 2, 3, 4, 5].map(i => [i, i]), D.qualite, 'nv', 'data-f="qualite"')}
+    <div class="ends"><span>Très mauvaise</span><span>Excellente</span></div>
+  </section>
+  <section class="card"><p class="lbl">Somnifères et mélatonine</p>
+    ${prRows ? `<div>${prRows}</div>` : '<p class="hint">Aucune prise cette nuit.</p>'}
+    <div class="newbox"><p style="margin:0;font-weight:600">Nouvelle prise</p>${npFields()}<button type="button" class="outline" data-a="priseAdd">${ic('plus', 18, 2.2)}Ajouter la prise</button></div>
+  </section>
+  ${exists ? '<button type="button" class="link danger" data-a="clearNuit">Effacer cette nuit</button>' : ''}
+  <div class="savebar"><button type="button" class="primary" data-a="saveNuit">Enregistrer la nuit</button></div>`;
+}
+
+/* ---------- Écran : Repas ---------- */
+function vRepas() {
+  const D = S.draft, t = S.sub, R = REPAS.find(r => r.id === t), d = getDay(S.date);
+  let encList = '';
+  if (t === 'encas') {
+    const L = [...d.encas].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
+    if (L.length) encList = `<section class="card"><p class="lbl">Encas de la journée</p><div>${L.map(e => `<div class="listrow"><button type="button" class="rowbtn" data-a="encasEdit" data-id="${e.id}" ${e.id === S.encasId ? 'style="color:var(--acc)"' : ''}><span><b>${hmShort(e.heure)}</b> · ${esc(e.aliments.join(', ') || 'boissons')}</span></button><button type="button" class="iconbtn" data-a="encasDel" data-id="${e.id}" aria-label="Supprimer cet encas">${ic('x', 18)}</button></div>`).join('')}</div>${S.encasId ? `<button type="button" class="link" data-a="encasNew">${ic('plus', 18, 2.2)}Nouvel encas</button>` : ''}</section>`;
+  }
+  const fam = famillesOf(D.aliments);
+  const racc = `<div class="chips">${t !== 'encas' ? `<button type="button" class="chip soft" data-a="commeHier">${ic('redo', 16, 2.2)}Comme hier</button>` : ''}<button type="button" class="chip soft" data-a="favoris">${ic('star', 16)}Favoris</button>${t !== 'encas' ? `<button type="button" class="chip ${D.saute ? 'on' : 'soft'}" data-a="saute">${ic('skip', 16)}Repas sauté</button>` : ''}</div>`;
+  const aliments = D.saute ? '<p class="hint">Repas noté comme sauté.</p>' : `
+    ${D.aliments.length ? `<div class="chips">${D.aliments.map(n => `<button type="button" class="chip on" data-a="alimDel" data-n="${esc(n)}" aria-label="Retirer ${esc(n)}">${esc(n)}${ic('x', 14, 2.6)}</button>`).join('')}</div>` : ''}
+    <div class="suggest"><input id="alimIn" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Ajouter un aliment…" value="${esc(S.alimQ)}" data-in="alimQ" aria-label="Ajouter un aliment"><div id="sugBox"></div></div>
+    ${fam.length ? `<p class="hint">Familles repérées : <b style="color:var(--ink)">${esc(fam.join(' · '))}</b></p>` : ''}`;
+  const exists = t === 'encas' ? !!S.encasId : !!d.repas[t];
+  return `${backBtn()}
+  <div><h1>Repas</h1><p class="sub">${dateLong(S.date)}</p></div>
+  ${seg(REPAS.map(r => [r.id, r.nom]), t, 'repasTab')}
+  ${encList}
+  ${t === 'encas' && d.encas.length ? `<p class="lbl" style="margin-top:4px">${S.encasId ? "Modifier l'encas" : 'Nouvel encas'}</p>` : ''}
+  <section class="card"><p class="lbl">Ce que j'ai mangé</p>${racc}${aliments}</section>
+  ${D.saute ? '' : `
+  <section class="card">${timeRow('Heure', 'heure', D.heure)}
+    <p class="lbl">Quantité</p>${seg([['leger', 'Léger'], ['normal', 'Normal'], ['copieux', 'Copieux']], D.quantite, 'quantite')}</section>
+  <section class="card"><p class="lbl">Boissons pendant le repas</p><div class="chips">${BOISSONS.map(b => { const n = D.boissons[b.id] || 0; return `<button type="button" class="chip ${n ? 'on' : ''}" data-a="boisson" data-b="${b.id}">${boissonLabel(b, n)}</button>`; }).join('')}</div><p class="hint">Touche plusieurs fois pour compter (2 cafés, 3 verres…).</p></section>
+  <section class="card"><label for="noteR" class="lbl">Note · facultatif</label><textarea id="noteR" rows="2" placeholder="Restaurant, plat épicé, mangé vite…" data-in="note">${esc(D.note)}</textarea></section>`}
+  ${exists ? `<button type="button" class="link danger" data-a="clearRepas">${t === 'encas' ? 'Supprimer cet encas' : 'Effacer ce repas'}</button>` : ''}
+  <div class="savebar"><button type="button" class="primary" data-a="saveRepas">${R.save}</button></div>`;
+}
+function updateSug() {
+  const box = document.getElementById('sugBox'); if (!box || !S.draft) return;
+  const q = norm(S.alimQ), sel = new Set(S.draft.aliments.map(norm)), lib = Store.settings.alims;
+  let list;
+  if (!q) list = lib.filter(a => a.n > 0 && !sel.has(norm(a.nom))).sort((a, b) => b.n - a.n).slice(0, 5);
+  else {
+    const sc = a => { const n = norm(a.nom); if (n.startsWith(q)) return 0; if (n.split(/[\s'’-]+/).some(w => w.startsWith(q))) return 1; if (n.includes(q)) return 2; return 9; };
+    list = lib.filter(a => !sel.has(norm(a.nom)) && sc(a) < 9).sort((a, b) => sc(a) - sc(b) || b.n - a.n || a.nom.localeCompare(b.nom, 'fr')).slice(0, 6);
+  }
+  const typed = S.alimQ.trim(), exact = lib.some(a => norm(a.nom) === q);
+  let h = list.map(a => `<button type="button" class="sug" data-a="alimAdd" data-n="${esc(a.nom)}"><span style="flex:1">${esc(a.nom)}</span>${a.n >= 3 ? '<span class="hint" style="font-size:12px">souvent</span>' : ''}<span style="color:var(--acc);display:flex">${ic('plus', 18, 2.2)}</span></button>`).join('');
+  if (q && !exact) h += `<button type="button" class="sug" data-a="alimNew" data-n="${esc(cap(typed))}"><span style="flex:1;color:var(--acc);font-weight:500">Créer « ${esc(cap(typed))} »</span></button>`;
+  box.innerHTML = h;
+}
+
+/* ---------- Écran : Ressenti ---------- */
+function vRessenti() {
+  const D = S.draft, m = MOMENTS.find(x => x.id === S.sub);
+  const symRows = allSyms().map(s => {
+    const v = D.sym[s.id] || 0, warm = s.warm && v > 0;
+    return `<div class="sym"><span class="name" ${warm ? 'style="font-weight:600;color:var(--warm)"' : ''}>${esc(s.nom)}</span><div class="seg">${['Non', 'Léger', 'Fort'].map((l, i) => `<button type="button" class="${v === i ? (s.warm && i > 0 ? 'warn' : 'sel') : ''}" data-a="sym" data-k="${s.id}" data-v="${i}">${l}</button>`).join('')}</div></div>`;
+  }).join('');
+  const depuis = (D.sym.ballonne || 0) > 0 ? `<div class="depuis"><span style="flex:1;font-size:14px">Ballonné depuis</span>${stepper('ballonneDepuis', D.ballonneDepuis, 15, 'Ballonné depuis')}</div>` : '';
+  const exists = !!getDay(S.date).ressenti[S.sub];
+  return `${backBtn()}
+  <div><h1>Ressenti</h1><p class="sub">${dateLong(S.date)}</p></div>
+  ${seg(MOMENTS.map(x => [x.id, x.nom]), S.sub, 'momentTab')}
+  <section class="card"><p class="lbl">Énergie</p>${seg([1, 2, 3, 4, 5].map(i => [i, i]), D.energie, 'rs', 'data-f="energie"')}<div class="ends"><span>Épuisé</span><span>En pleine forme</span></div></section>
+  <section class="card"><p class="lbl">Humeur</p>${seg([[1, 'Basse'], [2, 'Neutre'], [3, 'Bonne']], D.humeur, 'rs', 'data-f="humeur"')}
+    <p class="lbl" style="margin-top:6px">Stress</p>${seg([[1, 'Faible'], [2, 'Moyen'], [3, 'Élevé']], D.stress, 'rs', 'data-f="stress"')}</section>
+  <section class="card"><p class="lbl">Symptômes</p><p class="hint">Tout est sur « Non » par défaut, et enregistré ainsi si tu n'y touches pas.</p>
+    ${symRows}${depuis}
+    <button type="button" class="link" data-a="symAdd">${ic('plus', 18, 2.2)}Ajouter un symptôme</button></section>
+  <section class="card"><p class="lbl">Transit · si concerné</p>${seg([1, 2, 3, 4, 5].map(i => [i, i]), D.transit, 'rs', 'data-f="transit"')}<div class="ends"><span>Constipé</span><span>Normal</span><span>Liquide</span></div></section>
+  <section class="card"><label for="noteS" class="lbl">Note · facultatif</label><textarea id="noteS" rows="2" placeholder="Réunion tendue, mal dormi…" data-in="note">${esc(D.note)}</textarea></section>
+  ${exists ? '<button type="button" class="link danger" data-a="clearRessenti">Effacer ce ressenti</button>' : ''}
+  <div class="savebar"><button type="button" class="primary" data-a="saveRessenti">${m.save}</button></div>`;
+}
+
+/* ---------- Écran : Historique ---------- */
+function histoSub(d) {
+  const p = [];
+  if (d.nuit && d.nuit.complete) p.push('Sommeil ' + dur(diff(nightMin(d.nuit.endormissement), nightMin(d.nuit.reveil))));
+  const en = MOMENTS.map(m => d.ressenti[m.id]?.energie).filter(Boolean);
+  if (en.length) p.push('Énergie ' + num(en.reduce((a, b) => a + b, 0) / en.length));
+  const ball = MOMENTS.some(m => (d.ressenti[m.id]?.sym?.ballonne || 0) > 0) || d.events.some(e => e.type === 'ballonne');
+  if (ball) p.push('ballonné');
+  return p.join(' · ') || 'Rien de saisi';
+}
+function vHisto() {
+  const lt = logicalToday(), keys = Object.keys(Store.days).filter(k => k <= lt).sort();
+  const first = keys[0] || lt;
+  const dates = []; for (let x = lt, i = 0; x >= first && i < 180; x = addDays(x, -1), i++) dates.push(x);
+  return `<h1>Historique</h1><p class="sub">Touche un jour pour le voir ou le compléter.</p>
+  <section class="card flush">${dates.map(x => { const d = getDay(x), st = status(d); return `<button type="button" class="row" data-a="openDay" data-d="${x}"><span class="rt"><span class="t">${dateShort(x)}</span><span class="s">${esc(histoSub(d))}</span></span><span class="dots" aria-label="${st.filter(s => s.done).length} sur 7 remplis">${st.map(s => `<span class="dot ${s.done ? 'on' : ''}"></span>`).join('')}</span></button>`; }).join('')}</section>`;
+}
+
+/* ---------- Écran : Analyse (étape 2) ---------- */
+function vAnalyse() {
+  const days = Object.values(Store.days).filter(d => status(d).some(s => s.done)).length;
+  return `<h1>Analyse</h1>
+  <section class="card"><p class="lbl">Bientôt</p>
+    <p style="margin:0;line-height:21px">Les graphiques et les comparaisons (somnifères → lendemain, aliments → ballonnements) arrivent à l'étape 2.</p>
+    <p class="hint">Tu as déjà ${plural(days, 'jour')} renseigné${days > 1 ? 's' : ''}. Les tendances deviennent fiables après 4 à 8 semaines.</p>
+    <button type="button" class="outline" data-a="exportCsv">${ic('down', 18, 2.2)}Exporter mes données (tableur)</button>
+  </section>`;
+}
+
+/* ---------- Écran : Réglages ---------- */
+const dosesTxt = p => p.doses.map(x => p.unite === 'cp' ? doseTxt(x, 'cp').replace(' cp', '') : num(x)).join('  ');
+function alimListHtml() {
+  const q = norm(S.alimFilter);
+  const L = Store.settings.alims.filter(a => !q || norm(a.nom).includes(q)).sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'));
+  const shown = q ? L.slice(0, 80) : L.slice(0, 12);
+  const more = !q && L.length > 12 ? `<p class="hint" style="padding-top:8px">Les 12 plus utilisés sont affichés. Cherche pour voir les ${L.length - 12} autres.</p>` : '';
+  return (shown.map(a => `<div class="listrow"><button type="button" class="rowbtn" data-a="alimEdit" data-n="${esc(a.nom)}"><span>${esc(a.nom)}${a.n ? ` <span class="hint">· ${a.n}×</span>` : ''}</span><span class="hint">${esc(a.f.join(' · ') || 'aucune famille')}</span></button></div>`).join('') || '<p class="hint">Aucun aliment.</p>') + more;
+}
+function vReglages() {
+  const s = Store.settings, fb = Store.mode === 'fb', u = Store.user;
+  const compte = fb
+    ? `<section class="card"><p class="lbl">Sauvegarde en ligne</p>
+        <p style="margin:0;line-height:21px">${u && !u.isAnonymous ? `Active · liée au compte Google <b>${esc(u.email || '')}</b>.` : 'Active, sans compte : tes données sont rattachées à ce téléphone.'}</p>
+        ${u && u.isAnonymous ? `<p class="hint">Facultatif : lie un compte Google pour retrouver tes données si tu changes de téléphone ou si tu effaces les données de Chrome. Sur un nouveau téléphone, ce même bouton récupère tes données.</p><button type="button" class="outline" data-a="google">Lier à un compte Google</button>` : ''}
+      </section>`
+    : `<section class="card"><p class="lbl">Sauvegarde</p><p class="warnbox">Mode local : Firebase n'est pas encore configuré. Tes données restent uniquement sur ce téléphone.</p></section>`;
+  return `<h1>Réglages</h1>
+  ${compte}
+  <section class="card"><p class="lbl">Exporter et restaurer</p>
+    <button type="button" class="outline" data-a="exportCsv">${ic('down', 18, 2.2)}Exporter en tableur (CSV)</button>
+    <button type="button" class="outline" data-a="exportJson">${ic('down', 18, 2.2)}Sauvegarde complète (JSON)</button>
+    <label class="outline">${ic('up', 18, 2.2)}Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-ch="importFile" hidden></label>
+  </section>
+  <section class="card"><p class="lbl">Heures habituelles</p><p class="hint">Pour pré-remplir la nuit quand aucune nuit récente n'est saisie.</p>
+    ${[['coucher', 'Coucher'], ['endormissement', 'Endormissement'], ['reveil', 'Réveil'], ['lever', 'Lever']].map(([f, l]) => `<div class="trow"><span class="name">${l}</span><input type="time" class="time" value="${s.heures[f]}" data-ch="habit" data-f="${f}" aria-label="${l}"></div>`).join('')}
+  </section>
+  <section class="card"><p class="lbl">Mes produits</p><p class="hint">Doses proposées, séparées par des espaces (ex. ¼ ½ ou 2 3 4 5).</p>
+    ${s.produits.map(p => `<div class="listrow" style="flex-wrap:wrap;padding:6px 0"><span style="flex:1;min-width:120px"><b>${esc(p.nom)}</b> <span class="hint">(${esc(p.unite)})</span></span><input class="txt" style="width:130px" value="${esc(dosesTxt(p))}" data-ch="prodDoses" data-id="${p.id}" aria-label="Doses de ${esc(p.nom)}"><button type="button" class="iconbtn" data-a="prodDel" data-id="${p.id}" aria-label="Supprimer ${esc(p.nom)}">${ic('x', 18)}</button></div>`).join('')}
+    <button type="button" class="link" data-a="prodAdd">${ic('plus', 18, 2.2)}Ajouter un produit</button>
+  </section>
+  <section class="card"><p class="lbl">Mes aliments</p><p class="hint">Touche un aliment pour changer ses familles.</p>
+    <input class="txt" type="search" placeholder="Chercher…" value="${esc(S.alimFilter)}" data-in="alimFilter" aria-label="Chercher un aliment">
+    <div id="alimList">${alimListHtml()}</div>
+    <button type="button" class="link" data-a="alimLibAdd">${ic('plus', 18, 2.2)}Ajouter un aliment</button>
+  </section>
+  <section class="card"><p class="lbl">Repas favoris</p>
+    ${s.favoris.length ? s.favoris.map(f => `<div class="listrow"><span style="flex:1;min-width:0"><b>${esc(f.nom)}</b><br><span class="hint">${esc(f.aliments.join(', '))}</span></span><button type="button" class="iconbtn" data-a="favDel" data-id="${f.id}" aria-label="Supprimer ce favori">${ic('x', 18)}</button></div>`).join('') : '<p class="hint">Aucun. Crée-les depuis un repas, bouton « Favoris ».</p>'}
+  </section>
+  <section class="card"><p class="lbl">Symptômes ajoutés</p>
+    ${s.symptomesPerso.length ? s.symptomesPerso.map(x => `<div class="listrow"><span style="flex:1">${esc(x.nom)}</span><button type="button" class="iconbtn" data-a="symDel" data-id="${x.id}" aria-label="Supprimer ${esc(x.nom)}">${ic('x', 18)}</button></div>`).join('') : '<p class="hint">Aucun. Ajoute-les depuis l\'écran Ressenti.</p>'}
+  </section>
+  <p class="footer">Application développée par Matthieu Opitz · ${VERSION}</p>`;
+}
+
+/* ---------- Fenêtres du bas ---------- */
+function vSheet() {
+  const sh = S.sheet; let body = '';
+  if (sh.kind === 'sieste') body = `<h2>Micro-sieste</h2><p class="hint">Durée approximative</p><div class="chips">${[5, 10, 15, 20, 30, 45, 60].map(m => `<button type="button" class="chip" data-a="siesteAdd" data-v="${m}">${m} min</button>`).join('')}</div>`;
+  if (sh.kind === 'transit') body = `<h2>Transit</h2>${seg([1, 2, 3, 4, 5].map(i => [i, i]), null, 'transitAdd')}<div class="ends"><span>Constipé</span><span>Normal</span><span>Liquide</span></div>`;
+  if (sh.kind === 'ballonne') body = `<h2>Ballonné maintenant</h2><div class="grid2"><button type="button" class="outline warmbtn" data-a="ballAdd" data-v="1">Léger</button><button type="button" class="outline warmbtn" data-a="ballAdd" data-v="2">Fort</button></div>`;
+  if (sh.kind === 'prise') body = `<h2>Prise</h2><p class="hint">Pour la ${nightTitle(sh.date).toLowerCase()}</p>${npFields()}<button type="button" class="primary" data-a="priseQuick">Ajouter</button>`;
+  if (sh.kind === 'familles') body = `<h2>« ${esc(sh.name)} »</h2><p class="hint">Dans quelle(s) famille(s) ? Ça servira à repérer ce qui peut ballonner.</p><div class="chips">${FAMILLES.map(f => `<button type="button" class="chip ${sh.sel.includes(f) ? 'on' : ''}" data-a="famToggle" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div><button type="button" class="primary" data-a="famOk">Valider</button>${sh.mode === 'edit' ? '<button type="button" class="link danger" data-a="famDelete">Supprimer cet aliment de la liste</button>' : ''}`;
+  if (sh.kind === 'favoris') {
+    const favs = Store.settings.favoris;
+    body = `<h2>Repas favoris</h2>${favs.length ? `<div style="display:flex;flex-direction:column;gap:8px">${favs.map(f => `<button type="button" class="favbtn" data-a="favApply" data-id="${f.id}"><b>${esc(f.nom)}</b><span class="hint">${esc(f.aliments.join(', '))}</span></button>`).join('')}</div>` : '<p class="hint">Aucun favori pour l\'instant.</p>'}${S.draft.aliments.length ? `<button type="button" class="outline" data-a="favSave">${ic('star', 18)}Enregistrer ce repas comme favori</button>` : ''}`;
+  }
+  return `<div class="overlay" data-a="closeSheet"><div class="sheet" data-a="noop" role="dialog" aria-modal="true">${body}<button type="button" class="link" data-a="closeSheet" style="align-self:center">Annuler</button></div></div>`;
+}
+function vNav() {
+  const it = [['jour', 'home', "Aujourd'hui"], ['historique', 'cal', 'Historique'], ['analyse', 'chart', 'Analyse'], ['reglages', 'sliders', 'Réglages']];
+  return `<nav class="nav">${it.map(([v, i, l]) => `<button type="button" class="${S.view === v ? 'on' : ''}" data-a="nav" data-v="${v}">${ic(i, 22)}<span>${l}</span></button>`).join('')}</nav>`;
+}
+
+function render() {
+  const v = S.view;
+  const html = { jour: vJour, nuit: vNuit, repas: vRepas, ressenti: vRessenti, historique: vHisto, analyse: vAnalyse, reglages: vReglages }[v]();
+  const isForm = FORMS.includes(v);
+  app.className = isForm ? 'form' : '';
+  app.innerHTML = html + (isForm ? '' : vNav()) + (S.sheet ? vSheet() : '');
+  if (v === 'repas') updateSug();
+  if (S.refocus) { S.refocus = false; document.getElementById('alimIn')?.focus(); }
+}
+
+/* ---------- Actions ---------- */
+function addEvent(type, val) {
+  const date = S.date, d = ensureDay(date);
+  const ev = { id: newId(), type, heure: date === logicalToday() ? nowHM() : '12:00' };
+  if (val != null) ev.val = val;
+  d.events.push(ev); Store.saveDay(date); render();
+  toast(`${evLabel(ev)} · ${hmShort(ev.heure)}`, () => { d.events = d.events.filter(e => e.id !== ev.id); Store.saveDay(date); render(); });
+}
+function nightDateForQuick() {
+  const lt = logicalToday();
+  if (S.date !== lt) return S.date;
+  const h = new Date().getHours();
+  return (h >= 15 || h < 4) ? addDays(lt, 1) : lt;
+}
+function addAlimToDraft(nom) {
+  if (!S.draft.aliments.some(n => norm(n) === norm(nom))) S.draft.aliments.push(nom);
+  S.alimQ = ''; S.refocus = true;
+}
+function setTime(f, v) {
+  if (f === 'np') S.np.heure = v; else S.draft[f] = v;
+}
+function getTime(f) { return f === 'np' ? S.np.heure : S.draft[f]; }
+
+const A = {
+  noop() {},
+  nav(ds) { S.view = ds.v; S.main = ds.v; if (ds.v === 'jour') S.date = logicalToday(); render(); window.scrollTo(0, 0); },
+  back() { history.back(); },
+  closeSheet() { closeSheet(); },
+  dayPrev() { S.date = addDays(S.date, -1); render(); },
+  dayNext() { if (S.date < logicalToday()) { S.date = addDays(S.date, 1); render(); } },
+  dayToday() { S.date = logicalToday(); render(); },
+  openDay(ds) { S.view = 'jour'; S.main = 'jour'; S.date = ds.d; render(); window.scrollTo(0, 0); },
+  open(ds) { goForm(ds.v, ds.s || null); },
+  quick(ds) {
+    const t = ds.t;
+    if (['cafe', 'the', 'alcool', 'gazeux'].includes(t)) addEvent(t);
+    else if (t === 'encas') goForm('repas', 'encas');
+    else if (t === 'prise') { initNp(S.date === logicalToday() ? nowHM() : (Store.settings.heures.coucher)); openSheet({ kind: 'prise', date: nightDateForQuick() }); }
+    else openSheet({ kind: t });
+  },
+  evtDel(ds) { const d = ensureDay(S.date); const ev = d.events.find(e => e.id === ds.id); if (!ev) return; d.events = d.events.filter(e => e.id !== ds.id); Store.saveDay(S.date); render(); toast(evLabel(ev) + ' supprimé', () => { d.events.push(ev); Store.saveDay(S.date); render(); }); },
+  siesteAdd(ds) { closeSheet(); addEvent('sieste', +ds.v); },
+  transitAdd(ds) { closeSheet(); addEvent('transit', +ds.v); },
+  ballAdd(ds) { closeSheet(); addEvent('ballonne', +ds.v); },
+  stepT(ds) { const cur = getTime(ds.f) || (ds.f === 'ballonneDepuis' ? round15(nowHM()) : '12:00'); setTime(ds.f, fromMin(toMin(cur) + +ds.d)); render(); },
+  // Nuit
+  nv(ds) { const v = ds.f === 'qualite' ? +ds.v : ds.v; S.draft[ds.f] = S.draft[ds.f] === v ? null : v; render(); },
+  npProd(ds) { const pr = prod(ds.id); const ld = lastDose(ds.id); S.np.produit = ds.id; S.np.dose = ld != null ? ld : pr.doses[0]; render(); },
+  npDose(ds) { S.np.dose = +ds.v; render(); },
+  priseAdd() { if (!S.np.produit) return toast("Ajoute d'abord un produit dans les Réglages"); S.draft.prises.push({ id: newId(), produit: S.np.produit, dose: S.np.dose, heure: S.np.heure }); render(); toast('Prise ajoutée — pense à enregistrer la nuit'); },
+  priseDel(ds) { S.draft.prises = S.draft.prises.filter(p => p.id !== ds.id); render(); },
+  priseQuick() {
+    const date = S.sheet.date, d = ensureDay(date);
+    d.nuit = d.nuit || { prises: [], complete: false };
+    d.nuit.prises = d.nuit.prises || [];
+    const p = { id: newId(), produit: S.np.produit, dose: S.np.dose, heure: S.np.heure };
+    d.nuit.prises.push(p); Store.saveDay(date); closeSheet();
+    const pr = prod(p.produit);
+    toast(`${pr.nom} ${doseTxt(p.dose, pr.unite)} · ${hmShort(p.heure)}`, () => { d.nuit.prises = d.nuit.prises.filter(x => x.id !== p.id); Store.saveDay(date); render(); });
+  },
+  saveNuit() {
+    const d = ensureDay(S.date);
+    d.nuit = Object.assign(clone(S.draft), { complete: true });
+    Store.saveDay(S.date); history.back(); toast('Nuit enregistrée');
+  },
+  clearNuit() { if (!confirm('Effacer cette nuit et ses prises ?')) return; ensureDay(S.date).nuit = null; Store.saveDay(S.date); history.back(); },
+  // Repas
+  repasTab(ds) { if (ds.v === S.sub) return; S.sub = ds.v; S.encasId = null; openDraft(); render(); },
+  encasEdit(ds) { S.encasId = ds.id; openDraft(); render(); },
+  encasNew() { S.encasId = null; openDraft(); render(); },
+  encasDel(ds) {
+    if (!confirm('Supprimer cet encas ?')) return;
+    const d = ensureDay(S.date); d.encas = d.encas.filter(e => e.id !== ds.id); Store.saveDay(S.date);
+    if (S.encasId === ds.id) { S.encasId = null; openDraft(); }
+    render();
+  },
+  commeHier() {
+    const y = getDay(addDays(S.date, -1)).repas[S.sub];
+    if (!y) return toast("Rien de saisi hier pour ce repas");
+    Object.assign(S.draft, { aliments: [...y.aliments], boissons: clone(y.boissons || {}), quantite: y.quantite || 'normal', saute: !!y.saute });
+    render(); toast('Repas d\'hier copié');
+  },
+  favoris() { openSheet({ kind: 'favoris' }); },
+  favApply(ds) { const f = Store.settings.favoris.find(x => x.id === ds.id); Object.assign(S.draft, { aliments: [...f.aliments], boissons: clone(f.boissons || {}), quantite: f.quantite || 'normal', saute: false }); closeSheet(); },
+  favSave() {
+    const nom = prompt('Nom du favori', S.draft.aliments.slice(0, 3).join(', '));
+    if (!nom) return;
+    Store.settings.favoris.push({ id: newId(), nom: nom.trim(), aliments: [...S.draft.aliments], boissons: clone(S.draft.boissons), quantite: S.draft.quantite });
+    Store.saveSettings(); closeSheet(); toast('Favori enregistré');
+  },
+  saute() { S.draft.saute = !S.draft.saute; render(); },
+  alimDel(ds) { S.draft.aliments = S.draft.aliments.filter(n => n !== ds.n); render(); },
+  alimAdd(ds) { addAlimToDraft(ds.n); render(); },
+  alimNew(ds) { const name = ds.n.trim(); if (!name) return; openSheet({ kind: 'familles', name, sel: [], mode: 'new' }); },
+  alimLibAdd() { const name = cap((prompt("Nom de l'aliment") || '').trim()); if (!name) return; if (findAlim(name)) return toast('Cet aliment existe déjà'); openSheet({ kind: 'familles', name, sel: [], mode: 'lib' }); },
+  alimEdit(ds) { const a = findAlim(ds.n); openSheet({ kind: 'familles', name: a.nom, sel: [...a.f], mode: 'edit' }); },
+  famToggle(ds) { const s = S.sheet.sel; const i = s.indexOf(ds.f); if (i >= 0) s.splice(i, 1); else s.push(ds.f); render(); },
+  famOk() {
+    const sh = S.sheet;
+    if (sh.mode === 'edit') { findAlim(sh.name).f = [...sh.sel]; }
+    else if (!findAlim(sh.name)) Store.settings.alims.push({ nom: sh.name, f: [...sh.sel], n: 0 });
+    Store.saveSettings();
+    if (sh.mode === 'new') addAlimToDraft(sh.name);
+    closeSheet();
+  },
+  famDelete() { const sh = S.sheet; if (!confirm(`Supprimer « ${sh.name} » de la liste ? Les repas déjà saisis ne changent pas.`)) return; Store.settings.alims = Store.settings.alims.filter(a => norm(a.nom) !== norm(sh.name)); Store.saveSettings(); closeSheet(); },
+  quantite(ds) { S.draft.quantite = ds.v; render(); },
+  boisson(ds) { const b = BOISSONS.find(x => x.id === ds.b); const n = S.draft.boissons[b.id] || 0; S.draft.boissons[b.id] = n >= b.max ? 0 : n + 1; render(); },
+  saveRepas() {
+    const D = S.draft, t = S.sub, d = ensureDay(S.date);
+    if (S.alimQ.trim()) { toast(`Touche « ${S.alimQ.trim()} » dans la liste pour l'ajouter, ou efface-le`); return; }
+    const hasDrink = Object.values(D.boissons).some(n => n > 0);
+    if (!D.saute && !D.aliments.length && !hasDrink) { toast('Ajoute au moins un aliment, ou choisis « Repas sauté »'); return; }
+    if (D.saute) { D.aliments = []; D.boissons = {}; }
+    const prev = t === 'encas' ? (d.encas.find(e => e.id === S.encasId)?.aliments || []) : (d.repas[t]?.aliments || []);
+    let changed = false;
+    D.aliments.forEach(n => { if (!prev.some(p => norm(p) === norm(n))) { const a = findAlim(n); if (a) { a.n = (a.n || 0) + 1; changed = true; } } });
+    if (changed) Store.saveSettings();
+    if (t === 'encas') {
+      if (S.encasId) d.encas = d.encas.map(e => e.id === S.encasId ? Object.assign(clone(D), { id: e.id }) : e);
+      else d.encas.push(Object.assign(clone(D), { id: newId() }));
+    } else d.repas[t] = clone(D);
+    Store.saveDay(S.date); history.back();
+    toast(REPAS.find(r => r.id === t).nom + ' enregistré');
+  },
+  clearRepas() {
+    const t = S.sub, d = ensureDay(S.date);
+    if (!confirm(t === 'encas' ? 'Supprimer cet encas ?' : 'Effacer ce repas ?')) return;
+    if (t === 'encas') d.encas = d.encas.filter(e => e.id !== S.encasId); else delete d.repas[t];
+    Store.saveDay(S.date); history.back();
+  },
+  // Ressenti
+  momentTab(ds) { if (ds.v === S.sub) return; S.sub = ds.v; openDraft(); render(); },
+  rs(ds) { const v = +ds.v; S.draft[ds.f] = S.draft[ds.f] === v ? null : v; render(); },
+  sym(ds) {
+    const v = +ds.v; S.draft.sym[ds.k] = v;
+    if (ds.k === 'ballonne') {
+      if (v > 0 && !S.draft.ballonneDepuis) S.draft.ballonneDepuis = (S.date === logicalToday() && S.sub === currentMoment()) ? round15(nowHM()) : MOMENTS.find(m => m.id === S.sub).defDepuis;
+      if (v === 0) S.draft.ballonneDepuis = null;
+    }
+    render();
+  },
+  symAdd() {
+    const nom = cap((prompt('Nom du symptôme (ex. Mal de tête)') || '').trim()); if (!nom) return;
+    if (allSyms().some(s => norm(s.nom) === norm(nom))) return toast('Ce symptôme existe déjà');
+    const id = 'p_' + newId(); Store.settings.symptomesPerso.push({ id, nom }); Store.saveSettings();
+    S.draft.sym[id] = 0; render();
+  },
+  saveRessenti() {
+    const D = S.draft, d = ensureDay(S.date);
+    allSyms().forEach(s => { if (D.sym[s.id] == null) D.sym[s.id] = 0; });
+    d.ressenti[S.sub] = clone(D);
+    Store.saveDay(S.date); history.back();
+    toast(MOMENTS.find(m => m.id === S.sub).titre + ' enregistré');
+  },
+  clearRessenti() { if (!confirm('Effacer ce ressenti ?')) return; const d = ensureDay(S.date); delete d.ressenti[S.sub]; Store.saveDay(S.date); history.back(); },
+  // Réglages
+  google() { Store.google(); },
+  prodAdd() {
+    const nom = cap((prompt('Nom du produit') || '').trim()); if (!nom) return;
+    const unite = (prompt('Unité : mg, cp (comprimé), gouttes…', 'mg') || 'mg').trim();
+    const doses = (prompt('Doses proposées, séparées par des espaces', unite === 'cp' ? '¼ ½' : '1 2') || '').split(/[\s;]+/).map(parseDose).filter(x => x > 0);
+    Store.settings.produits.push({ id: slug(nom) + '_' + newId().slice(0, 4), nom, unite, doses: doses.length ? doses : [1] });
+    Store.saveSettings(); render();
+  },
+  prodDel(ds) { const p = prod(ds.id); if (!confirm(`Retirer « ${p.nom} » de la liste ? Les prises déjà saisies restent.`)) return; Store.settings.produits = Store.settings.produits.filter(x => x.id !== ds.id); Store.saveSettings(); render(); },
+  favDel(ds) { if (!confirm('Supprimer ce favori ?')) return; Store.settings.favoris = Store.settings.favoris.filter(f => f.id !== ds.id); Store.saveSettings(); render(); },
+  symDel(ds) { if (!confirm('Supprimer ce symptôme ? Les ressentis déjà saisis gardent leur valeur.')) return; Store.settings.symptomesPerso = Store.settings.symptomesPerso.filter(s => s.id !== ds.id); Store.saveSettings(); render(); },
+  exportCsv() { exportCsv(); },
+  exportJson() { download(`mon-suivi-sauvegarde-${logicalToday()}.json`, JSON.stringify({ app: 'mon-suivi', version: VERSION, exporte: new Date().toISOString(), settings: Store.settings, days: Store.days }, null, 1), 'application/json'); }
+};
+const IN = {
+  alimQ(v) { S.alimQ = v; updateSug(); },
+  note(v) { S.draft.note = v; },
+  alimFilter(v) { S.alimFilter = v; const el = document.getElementById('alimList'); if (el) el.innerHTML = alimListHtml(); }
+};
+const CH = {
+  t(v, ds) { setTime(ds.f, v); render(); },
+  evtTime(v, ds) { const d = ensureDay(S.date); const e = d.events.find(x => x.id === ds.id); if (e && v) { e.heure = v; Store.saveDay(S.date); render(); } },
+  priseTime(v, ds) { const p = S.draft.prises.find(x => x.id === ds.id); if (p && v) { p.heure = v; render(); } },
+  habit(v, ds) { if (v) { Store.settings.heures[ds.f] = v; Store.saveSettings(); } },
+  prodDoses(v, ds) { const p = prod(ds.id); const doses = v.split(/[\s;]+/).map(parseDose).filter(x => x > 0); if (doses.length) { p.doses = doses; Store.saveSettings(); } render(); },
+  importFile(v, ds, el) { const f = el.files[0]; if (f) importJson(f); el.value = ''; }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const fn = A[el.dataset.a]; if (fn) fn(el.dataset, el);
+});
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && IN[el.dataset.in]) IN[el.dataset.in](el.value, el.dataset, el); });
+document.addEventListener('change', e => { const el = e.target; if (el.dataset && CH[el.dataset.ch]) CH[el.dataset.ch](el.value, el.dataset, el); });
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'alimIn' && e.key === 'Enter') { e.preventDefault(); document.querySelector('#sugBox .sug')?.click(); }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  const lt = logicalToday();
+  if (lt !== S.lastLt) { if (S.view === 'jour' && S.date === S.lastLt) S.date = lt; S.lastLt = lt; if (!FORMS.includes(S.view) && !S.sheet) render(); }
+});
+
+/* ---------- Export / import ---------- */
+function download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function exportCsv() {
+  const s = Store.settings, P = s.produits, SY = allSyms();
+  const bTxt = b => BOISSONS.filter(x => (b?.[x.id] || 0) > 0).map(x => x.nom + (b[x.id] > 1 ? ' x' + b[x.id] : '')).join(' + ');
+  const H = ['date', 'coucher', 'endormissement', 'reveil', 'lever', 'temps_au_lit_min', 'sommeil_min', 'latence_min', 'reveils_nuit', 'qualite_sommeil', 'prises'];
+  P.forEach(p => H.push(`${slug(p.nom)}_total_${p.unite}`)); H.push('derniere_prise');
+  ['petitdej', 'dejeuner', 'diner'].forEach(r => H.push(`${r}_heure`, `${r}_saute`, `${r}_aliments`, `${r}_familles`, `${r}_quantite`, `${r}_boissons`, `${r}_note`));
+  H.push('encas', 'encas_familles', 'nb_cafe', 'dernier_cafe', 'nb_the', 'nb_alcool', 'nb_gazeux', 'siestes_min', 'transit_evenements', 'ballonne_evenements');
+  MOMENTS.forEach(m => { H.push(`${m.id}_rempli`, `${m.id}_energie`, `${m.id}_humeur`, `${m.id}_stress`); SY.forEach(x => H.push(`${m.id}_${x.col}`)); H.push(`${m.id}_ballonne_depuis`, `${m.id}_transit`, `${m.id}_note`); });
+  const rows = Object.keys(Store.days).sort().map(date => {
+    const d = normDay(Store.days[date], date), n = d.nuit || {}, o = { date };
+    const c = nightMin(n.coucher), e = nightMin(n.endormissement), r = nightMin(n.reveil), l = nightMin(n.lever);
+    if (n.complete) Object.assign(o, { coucher: n.coucher, endormissement: n.endormissement, reveil: n.reveil, lever: n.lever, temps_au_lit_min: diff(c, l) ?? '', sommeil_min: diff(e, r) ?? '', latence_min: diff(c, e) ?? '', reveils_nuit: n.reveils ?? '', qualite_sommeil: n.qualite ?? '' });
+    const pr = [...(n.prises || [])].sort((a, b) => nightMin(a.heure) - nightMin(b.heure));
+    o.prises = pr.map(p => `${p.heure} ${prod(p.produit)?.nom || p.produit} ${doseTxt(p.dose, prod(p.produit)?.unite || '')}`).join(' | ');
+    P.forEach(p => { const t = pr.filter(x => x.produit === p.id).reduce((a, x) => a + x.dose, 0); o[`${slug(p.nom)}_total_${p.unite}`] = t ? num(t) : ''; });
+    o.derniere_prise = pr.length ? pr[pr.length - 1].heure : '';
+    ['petitdej', 'dejeuner', 'diner'].forEach(k => { const m = d.repas[k]; if (!m) return; Object.assign(o, { [`${k}_heure`]: m.saute ? '' : m.heure, [`${k}_saute`]: m.saute ? 1 : 0, [`${k}_aliments`]: m.aliments.join(' + '), [`${k}_familles`]: famillesOf(m.aliments).join(' + '), [`${k}_quantite`]: m.saute ? '' : m.quantite, [`${k}_boissons`]: bTxt(m.boissons), [`${k}_note`]: m.note || '' }); });
+    o.encas = d.encas.map(x => `${x.heure} ${x.aliments.join(' + ')}`).join(' | ');
+    o.encas_familles = famillesOf(d.encas.flatMap(x => x.aliments)).join(' + ');
+    const meals = [...Object.values(d.repas).filter(m => !m.saute), ...d.encas];
+    const count = t => d.events.filter(x => x.type === t).length + meals.reduce((a, m) => a + (m.boissons?.[t] || 0), 0);
+    o.nb_cafe = count('cafe'); o.nb_the = count('the'); o.nb_alcool = count('alcool'); o.nb_gazeux = count('gazeux');
+    const cafes = [...d.events.filter(x => x.type === 'cafe').map(x => x.heure), ...meals.filter(m => (m.boissons?.cafe || 0) > 0).map(m => m.heure)].sort((a, b) => dayMin(a) - dayMin(b));
+    o.dernier_cafe = cafes.length ? cafes[cafes.length - 1] : '';
+    o.siestes_min = d.events.filter(x => x.type === 'sieste').reduce((a, x) => a + x.val, 0) || '';
+    o.transit_evenements = d.events.filter(x => x.type === 'transit').map(x => `${x.heure} ${x.val}/5`).join(' | ');
+    o.ballonne_evenements = d.events.filter(x => x.type === 'ballonne').map(x => `${x.heure} ${x.val === 2 ? 'fort' : 'léger'}`).join(' | ');
+    MOMENTS.forEach(m => {
+      const v = d.ressenti[m.id];
+      o[`${m.id}_rempli`] = v ? 1 : 0; if (!v) return;
+      o[`${m.id}_energie`] = v.energie ?? ''; o[`${m.id}_humeur`] = v.humeur ?? ''; o[`${m.id}_stress`] = v.stress ?? '';
+      SY.forEach(x => o[`${m.id}_${x.col}`] = v.sym?.[x.id] ?? '');
+      o[`${m.id}_ballonne_depuis`] = v.ballonneDepuis || ''; o[`${m.id}_transit`] = v.transit ?? ''; o[`${m.id}_note`] = v.note || '';
+    });
+    return o;
+  });
+  const cell = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '﻿' + [H, ...rows.map(o => H.map(h => o[h] ?? ''))].map(r => r.map(cell).join(';')).join('\r\n');
+  download(`mon-suivi-${logicalToday()}.csv`, csv, 'text/csv;charset=utf-8');
+}
+async function importJson(file) {
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { return toast('Fichier illisible'); }
+  if (!data || typeof data.days !== 'object') return toast("Ce fichier n'est pas une sauvegarde de l'appli");
+  const n = Object.keys(data.days).length;
+  if (!confirm(`Restaurer ${plural(n, 'jour')} ? Les jours qui existent déjà avec la même date seront remplacés.`)) return;
+  Object.entries(data.days).forEach(([k, v]) => { Store.days[k] = normDay(v, k); Store.saveDay(k); });
+  if (data.settings) {
+    const s = withDefaults(data.settings), cur = Store.settings;
+    s.alims.forEach(a => { const ex = findAlim(a.nom); if (ex) { ex.f = a.f; ex.n = Math.max(ex.n || 0, a.n || 0); } else cur.alims.push(a); });
+    s.favoris.forEach(f => { if (!cur.favoris.some(x => x.id === f.id)) cur.favoris.push(f); });
+    s.symptomesPerso.forEach(f => { if (!cur.symptomesPerso.some(x => x.id === f.id)) cur.symptomesPerso.push(f); });
+    s.produits.forEach(p => { if (!prod(p.id)) cur.produits.push(p); });
+    cur.heures = s.heures;
+    Store.saveSettings();
+  }
+  render(); toast(plural(n, 'jour') + ' restauré' + (n > 1 ? 's' : ''));
+}
+
+/* ---------- Démarrage ---------- */
+async function start() {
+  app.innerHTML = '<p class="hint" style="text-align:center;margin-top:40vh">Chargement…</p>';
+  try { await Store.init(); }
+  catch (e) {
+    console.error(e);
+    app.innerHTML = `<section class="card" style="margin-top:25vh"><p style="margin:0;font-weight:600">Connexion impossible</p><p class="hint">Au tout premier lancement, l'appli a besoin d'Internet pour créer ta sauvegarde en ligne. Vérifie ta connexion, puis réessaie.</p><p class="hint">${esc(e.code || e.message || e)}</p><button type="button" class="primary" onclick="location.reload()">Réessayer</button></section>`;
+    return;
+  }
+  S.date = S.lastLt = logicalToday();
+  history.replaceState({ root: 1 }, '');
+  render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.__suivi = { Store, S }; // pour les tests
+start();
+</script>
+</body>
+</html>
