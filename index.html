@@ -37,7 +37,7 @@ b{font-weight:600}
 .step{width:44px;height:44px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;font-size:20px;padding:0;flex:none}
 input.time{-webkit-appearance:none;appearance:none;width:84px;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;text-align:center;font-size:18px;font-weight:600;padding:0 6px;flex:none}
 input.time.sm{width:76px;font-size:15px}
-input.time::-webkit-calendar-picker-indicator{display:none}
+input.time::placeholder{color:#9AA1AD;font-weight:400}
 input.txt{width:100%;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;padding:0 12px;font-size:16px}
 .row{display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;border-top:1px solid var(--line2);background:none;width:100%;text-align:left;min-height:56px}
 .row:first-child{border-top:0}
@@ -102,7 +102,7 @@ textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;
 <div id="app"></div>
 <div id="toast" hidden></div>
 <script type="module">
-const VERSION = 'V1.01';
+const VERSION = 'V1.02';
 
 // ===================== CONFIGURATION FIREBASE =====================
 // Remplace ce bloc par celui copié depuis la console Firebase
@@ -246,6 +246,14 @@ const parseDose = t => {
 const joinFr = l => l.length <= 1 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
 const plural = (n, s, p) => n + ' ' + (n > 1 ? (p || s + 's') : s);
 const currentMoment = () => { const h = new Date().getHours(); return (h >= 4 && h < 12) ? 'matin' : (h >= 4 && h < 18) ? 'apresmidi' : 'soiree'; };
+const parseHM = v => {
+  v = String(v || '').trim().toLowerCase().replace(/[h.,\s]/g, ':');
+  let h, m;
+  if (v.includes(':')) { const [a, b] = v.split(':'); h = +a; m = b === '' || b == null ? 0 : +b; }
+  else { const d = v.replace(/\D/g, ''); if (!d) return null; if (d.length <= 2) { h = +d; m = 0; } else if (d.length === 3) { h = +d[0]; m = +d.slice(1); } else { h = +d.slice(0, 2); m = +d.slice(2, 4); } }
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return pad(h) + ':' + pad(m);
+};
 const round15 = hm => fromMin(Math.round(toMin(hm) / 15) * 15);
 
 /* ---------- Données ---------- */
@@ -469,7 +477,7 @@ function toast(msg, undo) {
 
 /* ---------- Petits composants ---------- */
 const seg = (items, sel, a, extra = '') => `<div class="seg">${items.map(([v, l]) => `<button type="button" class="${sel != null && String(v) === String(sel) ? 'sel' : ''}" data-a="${a}" data-v="${v}" ${extra}>${l}</button>`).join('')}</div>`;
-const stepper = (f, val, step = 5, label = 'Heure') => `<button type="button" class="step" data-a="stepT" data-f="${f}" data-d="-${step}" aria-label="Moins ${step} minutes">−</button><input type="time" class="time" value="${val || ''}" data-ch="t" data-f="${f}" aria-label="${esc(label)}"><button type="button" class="step" data-a="stepT" data-f="${f}" data-d="${step}" aria-label="Plus ${step} minutes">+</button>`;
+const stepper = (f, val, step = 5, label = 'Heure') => `<button type="button" class="step" data-a="stepT" data-f="${f}" data-d="-${step}" aria-label="Moins ${step} minutes">−</button><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time" value="${val || ''}" data-ch="t" data-f="${f}" aria-label="${esc(label)}"><button type="button" class="step" data-a="stepT" data-f="${f}" data-d="${step}" aria-label="Plus ${step} minutes">+</button>`;
 const timeRow = (label, f, val, sub = '', step = 5) => `<div class="trow"><span class="name">${label}${sub ? `<br><span class="hint" style="font-size:12px">${sub}</span>` : ''}</span>${stepper(f, val, step, label)}</div>`;
 const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const backBtn = () => `<button type="button" class="back" data-a="back">${ic('chevL', 20, 2.2)}${{ jour: "Aujourd'hui", historique: 'Historique', analyse: 'Analyse', reglages: 'Réglages' }[S.main]}</button>`;
@@ -495,7 +503,7 @@ function vJour() {
   const cnt = t => t === 'encas' ? enc.length : t === 'prise' ? 0 : d.events.filter(e => e.type === t).length;
   const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${t === 'ballonne' ? 'warm' : ''}" data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
   const evs = [...d.events].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
-  const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span><span style="flex:1;min-width:0">${evLabel(e)}</span><input type="time" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
+  const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span><span style="flex:1;min-width:0">${evLabel(e)}</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
   return `
   <div class="dayhead">
     <button type="button" class="iconbtn" data-a="dayPrev" aria-label="Jour précédent">${ic('chevL', 24)}</button>
@@ -526,7 +534,7 @@ function vNuit() {
   const prises = [...D.prises].sort((a, b) => nightMin(a.heure) - nightMin(b.heure));
   const prRows = prises.map(p => {
     const pr = prod(p.produit), rep = seen[p.produit]; seen[p.produit] = true;
-    return `<div class="listrow"><input type="time" class="time sm" value="${p.heure}" data-ch="priseTime" data-id="${p.id}" aria-label="Heure de prise"><span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span><b>${esc(pr?.nom || p.produit)}</b> · ${doseTxt(p.dose, pr?.unite || '')}</span>${rep ? '<span class="tag">reprise</span>' : ''}</span><button type="button" class="iconbtn" data-a="priseDel" data-id="${p.id}" aria-label="Supprimer la prise">${ic('x', 18)}</button></div>`;
+    return `<div class="listrow"><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time sm" value="${p.heure}" data-ch="priseTime" data-id="${p.id}" aria-label="Heure de prise"><span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span><b>${esc(pr?.nom || p.produit)}</b> · ${doseTxt(p.dose, pr?.unite || '')}</span>${rep ? '<span class="tag">reprise</span>' : ''}</span><button type="button" class="iconbtn" data-a="priseDel" data-id="${p.id}" aria-label="Supprimer la prise">${ic('x', 18)}</button></div>`;
   }).join('');
   const exists = !!getDay(date).nuit;
   return `${backBtn()}
@@ -675,7 +683,7 @@ function vReglages() {
     <label class="outline">${ic('up', 18, 2.2)}Restaurer une sauvegarde<input type="file" accept="application/json,.json" data-ch="importFile" hidden></label>
   </section>
   <section class="card"><p class="lbl">Heures habituelles</p><p class="hint">Pour pré-remplir la nuit quand aucune nuit récente n'est saisie.</p>
-    ${[['coucher', 'Coucher'], ['endormissement', 'Endormissement'], ['reveil', 'Réveil'], ['lever', 'Lever']].map(([f, l]) => `<div class="trow"><span class="name">${l}</span><input type="time" class="time" value="${s.heures[f]}" data-ch="habit" data-f="${f}" aria-label="${l}"></div>`).join('')}
+    ${[['coucher', 'Coucher'], ['endormissement', 'Endormissement'], ['reveil', 'Réveil'], ['lever', 'Lever']].map(([f, l]) => `<div class="trow"><span class="name">${l}</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time" value="${s.heures[f]}" data-ch="habit" data-f="${f}" aria-label="${l}"></div>`).join('')}
   </section>
   <section class="card"><p class="lbl">Mes produits</p><p class="hint">Doses proposées, séparées par des espaces (ex. ¼ ½ ou 2 3 4 5).</p>
     ${s.produits.map(p => `<div class="listrow" style="flex-wrap:wrap;padding:6px 0"><span style="flex:1;min-width:120px"><b>${esc(p.nom)}</b> <span class="hint">(${esc(p.unite)})</span></span><input class="txt" style="width:130px" value="${esc(dosesTxt(p))}" data-ch="prodDoses" data-id="${p.id}" aria-label="Doses de ${esc(p.nom)}"><button type="button" class="iconbtn" data-a="prodDel" data-id="${p.id}" aria-label="Supprimer ${esc(p.nom)}">${ic('x', 18)}</button></div>`).join('')}
@@ -913,9 +921,21 @@ document.addEventListener('click', e => {
   const fn = A[el.dataset.a]; if (fn) fn(el.dataset, el);
 });
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && IN[el.dataset.in]) IN[el.dataset.in](el.value, el.dataset, el); });
-document.addEventListener('change', e => { const el = e.target; if (el.dataset && CH[el.dataset.ch]) CH[el.dataset.ch](el.value, el.dataset, el); });
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.dataset || !CH[el.dataset.ch]) return;
+  if (el.classList.contains('time')) {
+    const hm = parseHM(el.value);
+    if (!hm) { toast('Heure non reconnue : tape par exemple 2315 ou 23:15'); el.value = el.defaultValue; return; }
+    el.value = hm;
+    CH[el.dataset.ch](hm, el.dataset, el); return;
+  }
+  CH[el.dataset.ch](el.value, el.dataset, el);
+});
+// Heures : tout le texte est sélectionné au toucher, pour taper directement par-dessus
+document.addEventListener('focusin', e => { if (e.target.classList?.contains('time')) setTimeout(() => e.target.select(), 0); });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'alimIn' && e.key === 'Enter') { e.preventDefault(); document.querySelector('#sugBox .sug')?.click(); }
+  if (e.target.classList?.contains('time') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
