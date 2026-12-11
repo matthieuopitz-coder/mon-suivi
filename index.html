@@ -102,7 +102,7 @@ textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;
 <div id="app"></div>
 <div id="toast" hidden></div>
 <script type="module">
-const VERSION = 'V1.03';
+const VERSION = 'V1.04';
 
 // ===================== CONFIGURATION FIREBASE =====================
 // Remplace ce bloc par celui copié depuis la console Firebase
@@ -117,6 +117,10 @@ const firebaseConfig = {
   appId: "1:593958319112:web:256aad855dd5b9edab8dbd"
 };
 // ==================================================================
+
+// Clé publique de notification (Firebase > Paramètres du projet > Cloud Messaging > Certificats Web Push)
+const VAPID_KEY = "BLWWGZPFxyVaAEFzgupj5cZA5c_bxs0tfYiB6hcZYNEeZI1MMWfnqxVTELCbKioMyMsb4cTN0vM4DlS8y_X6UoQ";
+const NOTIF_LS = 'monSuivi.notifToken';
 
 const FB_ON = !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('COLLE');
 const FB_V = '10.12.2';
@@ -289,7 +293,7 @@ const Store = {
     let db;
     try { db = FS.initializeFirestore(app, { localCache: FS.persistentLocalCache({ tabManager: FS.persistentMultipleTabManager() }) }); }
     catch (e) { db = FS.getFirestore(app); }
-    this.fb = { AU, FS, auth, db };
+    this.fb = { AU, FS, auth, db, app, base };
     this.user = await new Promise((res, rej) => {
       const unsub = AU.onAuthStateChanged(auth, u => {
         if (u) { unsub(); res(u); }
@@ -298,7 +302,7 @@ const Store = {
     });
     this.mode = 'fb';
     const uid = this.user.uid;
-    this.refs = { days: FS.collection(db, 'users', uid, 'days'), settings: FS.doc(db, 'users', uid, 'meta', 'settings') };
+    this.refs = { days: FS.collection(db, 'users', uid, 'days'), settings: FS.doc(db, 'users', uid, 'meta', 'settings'), notif: FS.doc(db, 'users', uid, 'meta', 'notif') };
     this.settings = withDefaults(null);
     await new Promise(res => {
       let gotS = false, gotD = false;
@@ -355,6 +359,33 @@ const Store = {
     }
   }
 };
+/* ---------- Rappels (notifications) ---------- */
+const Notif = {
+  supported: () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window,
+  active: () => Notif.supported() && Notification.permission === 'granted' && !!localStorage.getItem(NOTIF_LS),
+  async enable() {
+    if (Store.mode !== 'fb') return toast('Les rappels demandent la sauvegarde en ligne');
+    if (!VAPID_KEY || VAPID_KEY.startsWith('COLLE')) return toast('Clé de notification manquante dans index.html');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return toast(perm === 'denied' ? "Notifications bloquées : autorise-les dans les réglages Android de l'appli" : 'Autorisation non accordée');
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      const M = await import(Store.fb.base + 'firebase-messaging.js');
+      const token = await M.getToken(M.getMessaging(Store.fb.app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+      const { FS } = Store.fb;
+      await FS.setDoc(Store.refs.notif, { actif: true, tokens: FS.arrayUnion(token), url: location.origin + location.pathname.replace(/index\.html$/, ''), maj: Date.now() }, { merge: true });
+      localStorage.setItem(NOTIF_LS, token);
+      toast('Rappels activés'); render();
+    } catch (e) { console.error(e); toast('Erreur : ' + (e.code || e.message)); }
+  },
+  async disable() {
+    const t = localStorage.getItem(NOTIF_LS);
+    if (t && Store.mode === 'fb') { const { FS } = Store.fb; try { await FS.setDoc(Store.refs.notif, { tokens: FS.arrayRemove(t), maj: Date.now() }, { merge: true }); } catch (e) { console.error(e); } }
+    localStorage.removeItem(NOTIF_LS); toast('Rappels désactivés sur ce téléphone'); render();
+  }
+};
+
 const getDay = date => Store.days[date] || normDay(null, date);
 const ensureDay = date => (Store.days[date] = Store.days[date] || normDay(null, date));
 const prod = id => Store.settings.produits.find(p => p.id === id);
@@ -675,8 +706,14 @@ function vReglages() {
         ${u && u.isAnonymous ? `<p class="hint">Facultatif : lie un compte Google pour retrouver tes données si tu changes de téléphone ou si tu effaces les données de Chrome. Sur un nouveau téléphone, ce même bouton récupère tes données.</p><button type="button" class="outline" data-a="google">Lier à un compte Google</button>` : ''}
       </section>`
     : `<section class="card"><p class="lbl">Sauvegarde</p><p class="warnbox">Mode local : Firebase n'est pas encore configuré. Tes données restent uniquement sur ce téléphone.</p></section>`;
+  const HEURES = '10 h, 14 h 30, 19 h et 22 h 30';
+  const rappels = !fb ? '' : `<section class="card"><p class="lbl">Rappels</p>${
+    !Notif.supported() ? "<p class=\"hint\">Ce navigateur ne gère pas les notifications. Ouvre l'appli installée depuis Chrome.</p>"
+    : Notif.active() ? `<p style="margin:0;line-height:21px">Activés sur ce téléphone.</p><p class="hint">Vers ${HEURES}, seulement s'il manque quelque chose. Ils peuvent arriver avec 5 à 20 minutes de retard.</p><button type="button" class="link danger" data-a="notifOff" style="align-self:flex-start">Désactiver les rappels</button>`
+    : `<p class="hint">Une notification vers ${HEURES}, seulement s'il manque quelque chose dans ta journée.</p><button type="button" class="outline" data-a="notifOn">Activer les rappels</button>`}</section>`;
   return `<h1>Réglages</h1>
   ${compte}
+  ${rappels}
   <section class="card"><p class="lbl">Exporter et restaurer</p>
     <button type="button" class="outline" data-a="exportCsv">${ic('down', 18, 2.2)}Exporter en tableur (CSV)</button>
     <button type="button" class="outline" data-a="exportJson">${ic('down', 18, 2.2)}Sauvegarde complète (JSON)</button>
@@ -890,6 +927,8 @@ const A = {
   clearRessenti() { if (!confirm('Effacer ce ressenti ?')) return; const d = ensureDay(S.date); delete d.ressenti[S.sub]; Store.saveDay(S.date); history.back(); },
   // Réglages
   google() { Store.google(); },
+  notifOn() { Notif.enable(); },
+  notifOff() { Notif.disable(); },
   prodAdd() {
     const nom = cap((prompt('Nom du produit') || '').trim()); if (!nom) return;
     const unite = (prompt('Unité : mg, cp (comprimé), gouttes…', 'mg') || 'mg').trim();
