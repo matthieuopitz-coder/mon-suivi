@@ -25,9 +25,9 @@ const date = `${g('year')}-${g('month')}-${g('day')}`;
 const maintenant = +g('hour') * 60 + +g('minute');
 const toMin = hm => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
 
-// GitHub lance le programme à deux heures UTC différentes (été et hiver) ; on garde celle qui tombe
-// dans les 50 minutes suivant un créneau, l'autre s'arrête tout de suite.
-const creneau = CRENEAUX.find(c => { const d = maintenant - toMin(c.h); return d >= 0 && d < 50; });
+// On prend le dernier créneau de la journée déjà passé, même si GitHub lance le programme en retard.
+// Chaque créneau n'est envoyé qu'une fois par jour (mémorisé dans « dernierRappel »).
+const creneau = [...CRENEAUX].reverse().find(c => toMin(c.h) <= maintenant);
 console.log(`Paris : ${date} ${g('hour')}:${g('minute')} · mode ${MODE} · créneau ${creneau ? creneau.h : 'aucun'}`);
 if (MODE !== 'test' && !creneau) process.exit(0);
 
@@ -45,8 +45,11 @@ for (const doc of snap.docs) {
   const uid = doc.ref.parent.parent.id;
 
   let body;
+  const cle = creneau ? `${date} ${creneau.h}` : '';
   if (MODE === 'test') body = 'Test réussi : les rappels fonctionnent.';
+  else if (n.dernierRappel === cle) { console.log(`${uid} : créneau ${creneau.h} déjà traité aujourd'hui`); continue; }
   else {
+    await doc.ref.update({ dernierRappel: cle });
     const jour = (await db.doc(`users/${uid}/days/${date}`).get()).data();
     const manque = creneau.items.filter(k => !rempli(jour, k)).map(k => NOMS[k]);
     if (!manque.length) { console.log(`${uid} : tout est rempli, pas de rappel`); continue; }
