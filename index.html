@@ -102,7 +102,7 @@ textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;
 <div id="app"></div>
 <div id="toast" hidden></div>
 <script type="module">
-const VERSION = 'V1.04';
+const VERSION = 'V1.05';
 
 // ===================== CONFIGURATION FIREBASE =====================
 // Remplace ce bloc par celui copié depuis la console Firebase
@@ -363,19 +363,28 @@ const Store = {
 const Notif = {
   supported: () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window,
   active: () => Notif.supported() && Notification.permission === 'granted' && !!localStorage.getItem(NOTIF_LS),
+  // Redonne à Firebase l'adresse de notification du téléphone (Chrome la renouvelle parfois sans prévenir)
+  async register() {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    const M = await import(Store.fb.base + 'firebase-messaging.js');
+    const token = await M.getToken(M.getMessaging(Store.fb.app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    const { FS } = Store.fb, old = localStorage.getItem(NOTIF_LS);
+    await FS.setDoc(Store.refs.notif, { actif: true, tokens: FS.arrayUnion(token), url: location.origin + location.pathname.replace(/index\.html$/, ''), maj: Date.now() }, { merge: true });
+    if (old && old !== token) { try { await FS.setDoc(Store.refs.notif, { tokens: FS.arrayRemove(old) }, { merge: true }); } catch (e) {} }
+    localStorage.setItem(NOTIF_LS, token);
+  },
+  async refresh() {
+    if (Store.mode !== 'fb' || !Notif.active() || !navigator.onLine) return;
+    try { await Notif.register(); } catch (e) { console.error('Rappels :', e); }
+  },
   async enable() {
     if (Store.mode !== 'fb') return toast('Les rappels demandent la sauvegarde en ligne');
     if (!VAPID_KEY || VAPID_KEY.startsWith('COLLE')) return toast('Clé de notification manquante dans index.html');
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return toast(perm === 'denied' ? "Notifications bloquées : autorise-les dans les réglages Android de l'appli" : 'Autorisation non accordée');
     try {
-      const reg = await navigator.serviceWorker.register('sw.js');
-      await navigator.serviceWorker.ready;
-      const M = await import(Store.fb.base + 'firebase-messaging.js');
-      const token = await M.getToken(M.getMessaging(Store.fb.app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
-      const { FS } = Store.fb;
-      await FS.setDoc(Store.refs.notif, { actif: true, tokens: FS.arrayUnion(token), url: location.origin + location.pathname.replace(/index\.html$/, ''), maj: Date.now() }, { merge: true });
-      localStorage.setItem(NOTIF_LS, token);
+      await Notif.register();
       toast('Rappels activés'); render();
     } catch (e) { console.error(e); toast('Erreur : ' + (e.code || e.message)); }
   },
@@ -709,7 +718,7 @@ function vReglages() {
   const HEURES = '10 h, 14 h 30, 19 h et 22 h 30';
   const rappels = !fb ? '' : `<section class="card"><p class="lbl">Rappels</p>${
     !Notif.supported() ? "<p class=\"hint\">Ce navigateur ne gère pas les notifications. Ouvre l'appli installée depuis Chrome.</p>"
-    : Notif.active() ? `<p style="margin:0;line-height:21px">Activés sur ce téléphone.</p><p class="hint">Vers ${HEURES}, seulement s'il manque quelque chose. Ils peuvent arriver avec 5 à 20 minutes de retard.</p><button type="button" class="link danger" data-a="notifOff" style="align-self:flex-start">Désactiver les rappels</button>`
+    : Notif.active() ? `<p style="margin:0;line-height:21px">Activés sur ce téléphone.</p><p class="hint">Vers ${HEURES}, seulement s'il manque quelque chose. Ils peuvent arriver avec 5 à 20 minutes de retard.</p><button type="button" class="link" data-a="notifOn" style="align-self:flex-start">Réenregistrer ce téléphone</button><button type="button" class="link danger" data-a="notifOff" style="align-self:flex-start">Désactiver les rappels</button>`
     : `<p class="hint">Une notification vers ${HEURES}, seulement s'il manque quelque chose dans ta journée.</p><button type="button" class="outline" data-a="notifOn">Activer les rappels</button>`}</section>`;
   return `<h1>Réglages</h1>
   ${compte}
@@ -978,6 +987,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  Notif.refresh();
   const lt = logicalToday();
   if (lt !== S.lastLt) { if (S.view === 'jour' && S.date === S.lastLt) S.date = lt; S.lastLt = lt; if (!FORMS.includes(S.view) && !S.sheet) render(); }
 });
@@ -1061,6 +1071,7 @@ async function start() {
   history.replaceState({ root: 1 }, '');
   render();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  Notif.refresh();
 }
 window.__suivi = { Store, S }; // pour les tests
 start();
