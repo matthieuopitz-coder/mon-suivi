@@ -41,8 +41,8 @@ let envois = 0;
 for (const doc of snap.docs) {
   if (doc.id !== 'notif') continue;
   const n = doc.data();
-  if (!n.actif || !Array.isArray(n.tokens) || !n.tokens.length) continue;
   const uid = doc.ref.parent.parent.id;
+  if (!n.actif || !Array.isArray(n.tokens) || !n.tokens.length) { console.log(`${uid} : aucun téléphone enregistré (ouvre l'appli pour le réenregistrer)`); continue; }
 
   let body;
   const cle = creneau ? `${date} ${creneau.h}` : '';
@@ -64,7 +64,7 @@ for (const doc of snap.docs) {
   const perimes = [];
   res.responses.forEach((r, i) => {
     if (r.success) { envois++; return; }
-    console.log(`Échec d'envoi : ${r.error?.code} ${r.error?.message}`);
+    console.log(`Échec d'envoi : ${r.error?.code} ${r.error?.message} (adresse ${n.tokens[i].slice(0, 12)}…)`);
     if (['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(r.error?.code)) perimes.push(n.tokens[i]);
   });
   if (perimes.length) await doc.ref.update({ tokens: admin.firestore.FieldValue.arrayRemove(...perimes) });
