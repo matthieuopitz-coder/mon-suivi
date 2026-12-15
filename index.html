@@ -54,6 +54,7 @@ input.txt{width:100%;height:44px;border:1px solid #D5D9E0;border-radius:12px;bac
 .iconbtn:disabled{opacity:.25}
 .banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--warm-bg);color:var(--warm);font-size:14px;line-height:19px;border:0;width:100%;text-align:left}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qa{height:64px;border-radius:14px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;position:relative;padding:0}
 .qa.warm{background:var(--warm-bg);border-color:var(--warm-line);color:var(--warm);font-weight:600}
@@ -102,7 +103,7 @@ textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;
 <div id="app"></div>
 <div id="toast" hidden></div>
 <script type="module">
-const VERSION = 'V1.05';
+const VERSION = 'V1.07';
 
 // ===================== CONFIGURATION FIREBASE =====================
 // Remplace ce bloc par celui copié depuis la console Firebase
@@ -155,8 +156,10 @@ const BOISSONS = [
 const EVT = {
   cafe: { nom: 'Café', ico: 'cup' }, the: { nom: 'Thé', ico: 'tea' }, alcool: { nom: 'Alcool', ico: 'wine' },
   gazeux: { nom: 'Boisson gazeuse', ico: 'bubbles' }, sieste: { nom: 'Micro-sieste', ico: 'zz' },
-  transit: { nom: 'Transit', ico: 'transit' }, ballonne: { nom: 'Ballonné', ico: 'wave' }
+  transit: { nom: 'Transit', ico: 'transit' }, ballonne: { nom: 'Ballonné', ico: 'wave' }, sport: { nom: 'Sport', ico: 'dumbbell' }
 };
+const SPORT_TYPES = [['cardio', 'Cardio'], ['renfo', 'Renforcement'], ['mixte', 'Mixte']];
+const SPORT_INT = [[1, '1 · Faible'], [2, '2 · Moyenne'], [3, '3 · Intense']];
 const F = { ble: 'Blé / gluten', lait: 'Produits laitiers', legu: 'Légumineuses', oignon: 'Oignon / ail', choux: 'Choux', fruits: 'Fruits', legumes: 'Légumes', fecu: 'Féculents', prot: 'Viande / poisson / œufs', gras: 'Gras / frit', epice: 'Épicé', sucre: 'Sucré', edul: 'Édulcorants', indus: 'Plat industriel' };
 const FAMILLES = Object.values(F);
 const SEED = [
@@ -203,7 +206,8 @@ const I = {
   redo: '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   up: '<path d="M12 16V5M7 10l5-5 5 5M5 20h14"/>',
-  skip: '<circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/>'
+  skip: '<circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/>',
+  dumbbell: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'
 };
 const ic = (n, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
 const CHECK = '<svg width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="Rempli" style="flex:none"><circle cx="12" cy="12" r="11" fill="#3F4FC4"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -465,7 +469,7 @@ function openDraft() {
     if (n && n.complete) { S.draft = clone(n); S.prefill = ''; }
     else {
       const ln = lastNight(S.date), h = ln || Store.settings.heures;
-      S.draft = { coucher: h.coucher, endormissement: h.endormissement, reveil: h.reveil, lever: h.lever, reveils: null, qualite: null, prises: clone(n?.prises || []) };
+      S.draft = { coucher: h.coucher, endormissement: h.endormissement, reveil: h.reveil, lever: h.lever, reveils: null, qualite: null, stressCoucher: n?.stressCoucher ?? null, prises: clone(n?.prises || []) };
       S.prefill = ln ? 'Pré-remplie avec ta nuit précédente' : 'Pré-remplie avec tes heures habituelles';
     }
     initNp(S.draft.coucher || '23:00');
@@ -521,7 +525,8 @@ const stepper = (f, val, step = 5, label = 'Heure') => `<button type="button" cl
 const timeRow = (label, f, val, sub = '', step = 5) => `<div class="trow"><span class="name">${label}${sub ? `<br><span class="hint" style="font-size:12px">${sub}</span>` : ''}</span>${stepper(f, val, step, label)}</div>`;
 const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const backBtn = () => `<button type="button" class="back" data-a="back">${ic('chevL', 20, 2.2)}${{ jour: "Aujourd'hui", historique: 'Historique', analyse: 'Analyse', reglages: 'Réglages' }[S.main]}</button>`;
-const evLabel = e => e.type === 'sieste' ? `Micro-sieste · ${e.val} min` : e.type === 'transit' ? `Transit · ${e.val}/5` : e.type === 'ballonne' ? `Ballonné · ${e.val === 2 ? 'fort' : 'léger'}` : EVT[e.type].nom;
+const sportTxt = e => `${(SPORT_TYPES.find(t => t[0] === e.sport?.type) || ['', '?'])[1]}${e.sport?.duree ? ' · ' + e.sport.duree + ' min' : ''} · intensité ${e.sport?.intensite}/3`;
+const evLabel = e => e.type === 'sport' ? 'Sport · ' + sportTxt(e) : e.type === 'sieste' ? `Micro-sieste · ${e.val} min` : e.type === 'transit' ? `Transit · ${e.val}/5` : e.type === 'ballonne' ? `Ballonné · ${e.val === 2 ? 'fort' : 'léger'}` : EVT[e.type].nom;
 const boissonLabel = (b, n) => b.id === 'alcool' && n ? `Alcool · ${plural(n, 'verre')}` : (n > 1 ? `${b.nom} · ${n}` : b.nom);
 
 /* ---------- Écran : Aujourd'hui ---------- */
@@ -539,11 +544,11 @@ function vJour() {
   const rows = st.map(x => `<button type="button" class="row" data-a="open" data-v="${x.v}" data-s="${x.s}"><span class="ico ${x.done ? 'done' : ''}">${ic(x.ico)}</span><span class="rt"><span class="t">${x.nom}</span><span class="s">${esc(x.sub)}</span></span>${x.done ? CHECK : '<span class="todo">À remplir</span>'}</button>`).join('');
   const enc = [...d.encas].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
   const encRow = `<button type="button" class="row" data-a="open" data-v="repas" data-s="encas"><span class="ico ${enc.length ? 'done' : ''}">${ic('apple')}</span><span class="rt"><span class="t">Encas</span><span class="s">${enc.length ? esc(enc.map(e => hmShort(e.heure) + ' ' + e.aliments.join(', ')).join(' · ')) : 'Aucun'}</span></span><span class="todo">${ic('plus', 20, 2.2)}</span></button>`;
-  const Q = [['cafe', 'cup', 'Café'], ['the', 'tea', 'Thé'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['encas', 'apple', 'Encas'], ['sieste', 'zz', 'Micro-sieste'], ['transit', 'transit', 'Transit'], ['ballonne', 'wave', 'Ballonné'], ['prise', 'pill', 'Prise nuit']];
+  const Q = [['cafe', 'cup', 'Café'], ['the', 'tea', 'Thé'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['encas', 'apple', 'Encas'], ['sieste', 'zz', 'Sieste'], ['transit', 'transit', 'Transit'], ['prise', 'pill', 'Prise nuit'], ['sport', 'dumbbell', 'Sport'], ['ballonne', 'wave', 'Ballonné']];
   const cnt = t => t === 'encas' ? enc.length : t === 'prise' ? 0 : d.events.filter(e => e.type === t).length;
-  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${t === 'ballonne' ? 'warm' : ''}" data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
+  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${t === 'ballonne' ? 'warm' : ''}" ${t === 'sport' || t === 'ballonne' ? 'style="grid-column:span 2"' : ''} data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
   const evs = [...d.events].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
-  const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span><span style="flex:1;min-width:0">${evLabel(e)}</span><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
+  const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span>${e.type === 'sport' ? `<button type="button" class="rowbtn" data-a="sportEdit" data-id="${e.id}">${evLabel(e)}</button>` : `<span style="flex:1;min-width:0">${evLabel(e)}</span>`}<input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
   return `
   <div class="dayhead">
     <button type="button" class="iconbtn" data-a="dayPrev" aria-label="Jour précédent">${ic('chevL', 24)}</button>
@@ -554,7 +559,7 @@ function vJour() {
   ${banner}
   <section class="card flush">${rows}${encRow}</section>
   <p class="lbl" style="margin-top:4px">Ajout rapide · l'heure est notée</p>
-  <div class="grid3">${quick}</div>
+  <div class="grid4">${quick}</div>
   ${journal}`;
 }
 
@@ -586,6 +591,7 @@ function vNuit() {
     ${timeRow('Lever', 'lever', D.lever)}
     ${ordered ? '' : '<p class="warnbox">Les heures ne se suivent pas : vérifie-les.</p>'}
   </section>
+  <section class="card"><p class="lbl">Stress au moment du coucher</p>${seg([[1, 'Faible'], [2, 'Moyen'], [3, 'Élevé']], D.stressCoucher, 'nv', 'data-f="stressCoucher"')}</section>
   <div class="grid3">${stat(dur(diff(c, l)), 'au lit')}${stat(dur(diff(e, r)), 'de sommeil')}${stat(dur(diff(c, e)), "pour s'endormir")}</div>
   <section class="card"><p class="lbl">Réveils dans la nuit</p>
     ${seg([['0', 'Aucun'], ['1-2', '1 – 2'], ['3+', '3 et +']], D.reveils, 'nv', 'data-f="reveils"')}
@@ -677,6 +683,8 @@ function histoSub(d) {
   if (en.length) p.push('Énergie ' + num(en.reduce((a, b) => a + b, 0) / en.length));
   const ball = MOMENTS.some(m => (d.ressenti[m.id]?.sym?.ballonne || 0) > 0) || d.events.some(e => e.type === 'ballonne');
   if (ball) p.push('ballonné');
+  const sp = d.events.filter(e => e.type === 'sport');
+  if (sp.length) p.push('sport');
   return p.join(' · ') || 'Rien de saisi';
 }
 function vHisto() {
@@ -755,7 +763,13 @@ function vSheet() {
   if (sh.kind === 'sieste') body = `<h2>Micro-sieste</h2><p class="hint">Durée approximative</p><div class="chips">${[5, 10, 15, 20, 30, 45, 60].map(m => `<button type="button" class="chip" data-a="siesteAdd" data-v="${m}">${m} min</button>`).join('')}</div>`;
   if (sh.kind === 'transit') body = `<h2>Transit</h2>${seg([1, 2, 3, 4, 5].map(i => [i, i]), null, 'transitAdd')}<div class="ends"><span>Constipé</span><span>Normal</span><span>Liquide</span></div>`;
   if (sh.kind === 'ballonne') body = `<h2>Ballonné maintenant</h2><div class="grid2"><button type="button" class="outline warmbtn" data-a="ballAdd" data-v="1">Léger</button><button type="button" class="outline warmbtn" data-a="ballAdd" data-v="2">Fort</button></div>`;
-  if (sh.kind === 'prise') body = `<h2>Prise</h2><p class="hint">Pour la ${nightTitle(sh.date).toLowerCase()}</p>${npFields()}<button type="button" class="primary" data-a="priseQuick">Ajouter</button>`;
+  if (sh.kind === 'prise') body = `<h2>Prise</h2><p class="hint">Pour la ${nightTitle(sh.date).toLowerCase()}</p>${npFields()}<p class="lbl">Stress au coucher · facultatif</p>${seg([[1, 'Faible'], [2, 'Moyen'], [3, 'Élevé']], sh.stress, 'psStress')}<button type="button" class="primary" data-a="priseQuick">Ajouter</button>`;
+  if (sh.kind === 'sport') body = `<h2>${sh.id ? 'Modifier la séance' : 'Séance de sport'}</h2>
+    <p class="lbl">Type</p>${seg(SPORT_TYPES, sh.type, 'spType')}
+    <p class="lbl">Intensité</p>${seg(SPORT_INT, sh.intensite, 'spInt')}
+    <p class="lbl">Durée</p><div class="chips">${[15, 30, 45, 60, 75, 90, 120].map(m => `<button type="button" class="chip ${sh.duree === m ? 'on' : ''}" data-a="spDur" data-v="${m}">${m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '')}</button>`).join('')}</div>
+    ${timeRow('Heure de début', 'sp', sh.heure)}
+    <button type="button" class="primary" data-a="spSave">${sh.id ? 'Enregistrer' : 'Ajouter la séance'}</button>`;
   if (sh.kind === 'familles') body = `<h2>« ${esc(sh.name)} »</h2><p class="hint">Dans quelle(s) famille(s) ? Ça servira à repérer ce qui peut ballonner.</p><div class="chips">${FAMILLES.map(f => `<button type="button" class="chip ${sh.sel.includes(f) ? 'on' : ''}" data-a="famToggle" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div><button type="button" class="primary" data-a="famOk">Valider</button>${sh.mode === 'edit' ? '<button type="button" class="link danger" data-a="famDelete">Supprimer cet aliment de la liste</button>' : ''}`;
   if (sh.kind === 'favoris') {
     const favs = Store.settings.favoris;
@@ -797,9 +811,9 @@ function addAlimToDraft(nom) {
   S.alimQ = ''; S.refocus = true;
 }
 function setTime(f, v) {
-  if (f === 'np') S.np.heure = v; else S.draft[f] = v;
+  if (f === 'np') S.np.heure = v; else if (f === 'sp') S.sheet.heure = v; else S.draft[f] = v;
 }
-function getTime(f) { return f === 'np' ? S.np.heure : S.draft[f]; }
+function getTime(f) { return f === 'np' ? S.np.heure : f === 'sp' ? S.sheet.heure : S.draft[f]; }
 
 const A = {
   noop() {},
@@ -815,8 +829,21 @@ const A = {
     const t = ds.t;
     if (['cafe', 'the', 'alcool', 'gazeux'].includes(t)) addEvent(t);
     else if (t === 'encas') goForm('repas', 'encas');
-    else if (t === 'prise') { initNp(S.date === logicalToday() ? nowHM() : (Store.settings.heures.coucher)); openSheet({ kind: 'prise', date: nightDateForQuick() }); }
+    else if (t === 'prise') { initNp(S.date === logicalToday() ? nowHM() : (Store.settings.heures.coucher)); const nd = nightDateForQuick(); openSheet({ kind: 'prise', date: nd, stress: getDay(nd).nuit?.stressCoucher ?? null }); }
+    else if (t === 'sport') openSheet({ kind: 'sport', type: null, intensite: null, duree: null, heure: S.date === logicalToday() ? nowHM() : '18:00' });
     else openSheet({ kind: t });
+  },
+  sportEdit(ds) { const e = getDay(S.date).events.find(x => x.id === ds.id); if (!e) return; openSheet({ kind: 'sport', id: e.id, type: e.sport?.type || null, intensite: e.sport?.intensite || null, duree: e.sport?.duree || null, heure: e.heure }); },
+  spType(ds) { S.sheet.type = ds.v; render(); },
+  spInt(ds) { S.sheet.intensite = +ds.v; render(); },
+  spDur(ds) { S.sheet.duree = S.sheet.duree === +ds.v ? null : +ds.v; render(); },
+  spSave() {
+    const sh = S.sheet;
+    if (!sh.type || !sh.intensite) return toast("Choisis le type et l'intensité");
+    const d = ensureDay(S.date), sport = { type: sh.type, intensite: sh.intensite, duree: sh.duree };
+    if (sh.id) { const e = d.events.find(x => x.id === sh.id); if (e) { e.heure = sh.heure; e.sport = sport; } }
+    else d.events.push({ id: newId(), type: 'sport', heure: sh.heure, sport });
+    Store.saveDay(S.date); closeSheet(); toast(sh.id ? 'Séance modifiée' : 'Séance ajoutée');
   },
   evtDel(ds) { const d = ensureDay(S.date); const ev = d.events.find(e => e.id === ds.id); if (!ev) return; d.events = d.events.filter(e => e.id !== ds.id); Store.saveDay(S.date); render(); toast(evLabel(ev) + ' supprimé', () => { d.events.push(ev); Store.saveDay(S.date); render(); }); },
   siesteAdd(ds) { closeSheet(); addEvent('sieste', +ds.v); },
@@ -824,15 +851,17 @@ const A = {
   ballAdd(ds) { closeSheet(); addEvent('ballonne', +ds.v); },
   stepT(ds) { const cur = getTime(ds.f) || (ds.f === 'ballonneDepuis' ? round15(nowHM()) : '12:00'); setTime(ds.f, fromMin(toMin(cur) + +ds.d)); render(); },
   // Nuit
-  nv(ds) { const v = ds.f === 'qualite' ? +ds.v : ds.v; S.draft[ds.f] = S.draft[ds.f] === v ? null : v; render(); },
+  nv(ds) { const v = (ds.f === 'qualite' || ds.f === 'stressCoucher') ? +ds.v : ds.v; S.draft[ds.f] = S.draft[ds.f] === v ? null : v; render(); },
   npProd(ds) { const pr = prod(ds.id); const ld = lastDose(ds.id); S.np.produit = ds.id; S.np.dose = ld != null ? ld : pr.doses[0]; render(); },
   npDose(ds) { S.np.dose = +ds.v; render(); },
   priseAdd() { if (!S.np.produit) return toast("Ajoute d'abord un produit dans les Réglages"); S.draft.prises.push({ id: newId(), produit: S.np.produit, dose: S.np.dose, heure: S.np.heure }); render(); toast('Prise ajoutée — pense à enregistrer la nuit'); },
   priseDel(ds) { S.draft.prises = S.draft.prises.filter(p => p.id !== ds.id); render(); },
+  psStress(ds) { S.sheet.stress = S.sheet.stress === +ds.v ? null : +ds.v; render(); },
   priseQuick() {
     const date = S.sheet.date, d = ensureDay(date);
     d.nuit = d.nuit || { prises: [], complete: false };
     d.nuit.prises = d.nuit.prises || [];
+    if (S.sheet.stress != null) d.nuit.stressCoucher = S.sheet.stress;
     const p = { id: newId(), produit: S.np.produit, dose: S.np.dose, heure: S.np.heure };
     d.nuit.prises.push(p); Store.saveDay(date); closeSheet();
     const pr = prod(p.produit);
@@ -1002,20 +1031,26 @@ function download(name, text, type) {
 function exportCsv() {
   const s = Store.settings, P = s.produits, SY = allSyms();
   const bTxt = b => BOISSONS.filter(x => (b?.[x.id] || 0) > 0).map(x => x.nom + (b[x.id] > 1 ? ' x' + b[x.id] : '')).join(' + ');
-  const H = ['date', 'coucher', 'endormissement', 'reveil', 'lever', 'temps_au_lit_min', 'sommeil_min', 'latence_min', 'reveils_nuit', 'qualite_sommeil', 'prises'];
+  const H = ['date', 'coucher', 'endormissement', 'reveil', 'lever', 'temps_au_lit_min', 'sommeil_min', 'latence_min', 'reveils_nuit', 'qualite_sommeil', 'stress_coucher', 'prises'];
   P.forEach(p => H.push(`${slug(p.nom)}_total_${p.unite}`)); H.push('derniere_prise');
   ['petitdej', 'dejeuner', 'diner'].forEach(r => H.push(`${r}_heure`, `${r}_saute`, `${r}_aliments`, `${r}_familles`, `${r}_quantite`, `${r}_boissons`, `${r}_note`));
-  H.push('encas', 'encas_familles', 'nb_cafe', 'dernier_cafe', 'nb_the', 'nb_alcool', 'nb_gazeux', 'siestes_min', 'transit_evenements', 'ballonne_evenements');
+  H.push('sport_seances', 'sport_minutes', 'sport_intensite_max', 'sport_derniere_heure', 'encas', 'encas_familles', 'nb_cafe', 'dernier_cafe', 'nb_the', 'nb_alcool', 'nb_gazeux', 'siestes_min', 'transit_evenements', 'ballonne_evenements');
   MOMENTS.forEach(m => { H.push(`${m.id}_rempli`, `${m.id}_energie`, `${m.id}_humeur`, `${m.id}_stress`); SY.forEach(x => H.push(`${m.id}_${x.col}`)); H.push(`${m.id}_ballonne_depuis`, `${m.id}_transit`, `${m.id}_note`); });
   const rows = Object.keys(Store.days).sort().map(date => {
     const d = normDay(Store.days[date], date), n = d.nuit || {}, o = { date };
     const c = nightMin(n.coucher), e = nightMin(n.endormissement), r = nightMin(n.reveil), l = nightMin(n.lever);
     if (n.complete) Object.assign(o, { coucher: n.coucher, endormissement: n.endormissement, reveil: n.reveil, lever: n.lever, temps_au_lit_min: diff(c, l) ?? '', sommeil_min: diff(e, r) ?? '', latence_min: diff(c, e) ?? '', reveils_nuit: n.reveils ?? '', qualite_sommeil: n.qualite ?? '' });
+    o.stress_coucher = n.stressCoucher ?? '';
     const pr = [...(n.prises || [])].sort((a, b) => nightMin(a.heure) - nightMin(b.heure));
     o.prises = pr.map(p => `${p.heure} ${prod(p.produit)?.nom || p.produit} ${doseTxt(p.dose, prod(p.produit)?.unite || '')}`).join(' | ');
     P.forEach(p => { const t = pr.filter(x => x.produit === p.id).reduce((a, x) => a + x.dose, 0); o[`${slug(p.nom)}_total_${p.unite}`] = t ? num(t) : ''; });
     o.derniere_prise = pr.length ? pr[pr.length - 1].heure : '';
     ['petitdej', 'dejeuner', 'diner'].forEach(k => { const m = d.repas[k]; if (!m) return; Object.assign(o, { [`${k}_heure`]: m.saute ? '' : m.heure, [`${k}_saute`]: m.saute ? 1 : 0, [`${k}_aliments`]: m.aliments.join(' + '), [`${k}_familles`]: famillesOf(m.aliments).join(' + '), [`${k}_quantite`]: m.saute ? '' : m.quantite, [`${k}_boissons`]: bTxt(m.boissons), [`${k}_note`]: m.note || '' }); });
+    const sp = d.events.filter(x => x.type === 'sport').sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
+    o.sport_seances = sp.map(x => `${x.heure} ${sportTxt(x)}`).join(' | ');
+    o.sport_minutes = sp.reduce((a, x) => a + (x.sport?.duree || 0), 0) || '';
+    o.sport_intensite_max = sp.length ? Math.max(...sp.map(x => x.sport?.intensite || 0)) : '';
+    o.sport_derniere_heure = sp.length ? sp[sp.length - 1].heure : '';
     o.encas = d.encas.map(x => `${x.heure} ${x.aliments.join(' + ')}`).join(' | ');
     o.encas_familles = famillesOf(d.encas.flatMap(x => x.aliments)).join(' + ');
     const meals = [...Object.values(d.repas).filter(m => !m.saute), ...d.encas];
