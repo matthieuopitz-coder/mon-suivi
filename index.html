@@ -57,7 +57,9 @@ input.txt{width:100%;height:44px;border:1px solid #D5D9E0;border-radius:12px;bac
 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qa{height:64px;border-radius:14px;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;position:relative;padding:0}
-.qa.warm{background:var(--warm-bg);border-color:var(--warm-line);color:var(--warm);font-weight:600}
+.qa.on{background:var(--acc-bg);border-color:#C9CEF3;color:var(--acc-ink);font-weight:600}
+.qa.on.warm{background:var(--warm-bg);border-color:var(--warm-line);color:var(--warm)}
+.qa.on.warm .badge{background:var(--warm)}
 .badge{position:absolute;top:6px;right:8px;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;padding:0 5px}
 .listrow{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line2)}
 .listrow:last-child{border-bottom:0}
@@ -103,7 +105,7 @@ textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;
 <div id="app"></div>
 <div id="toast" hidden></div>
 <script type="module">
-const VERSION = 'V1.07';
+const VERSION = 'V1.09';
 
 // ===================== CONFIGURATION FIREBASE =====================
 // Remplace ce bloc par celui copié depuis la console Firebase
@@ -426,9 +428,20 @@ function habitHeure(type) {
 }
 
 /* ---------- Statut d'une journée ---------- */
+// Réveils nocturnes : temps passé éveillé entre l'endormissement et le réveil final
+function awakeMin(n) {
+  const e = nightMin(n?.endormissement), r = nightMin(n?.reveil);
+  if (e == null || r == null) return 0;
+  return (n.reveilsListe || []).reduce((t, w) => {
+    const a = Math.max(nightMin(w.debut), e), b = Math.min(w.pasRendormi ? r : nightMin(w.fin), r);
+    return t + (a != null && b != null && b > a ? b - a : 0);
+  }, 0);
+}
+function sleepMin(n) { const base = diff(nightMin(n?.endormissement), nightMin(n?.reveil)); return base == null ? null : Math.max(0, base - awakeMin(n)); }
+const reveilsCat = l => !l.length ? '0' : l.length <= 2 ? '1-2' : '3+';
 function nuitSub(n) {
   const k = n?.prises?.length || 0;
-  if (n && n.complete) return `${hmShort(n.endormissement)} → ${hmShort(n.reveil)} · ${dur(diff(nightMin(n.endormissement), nightMin(n.reveil)))}${k ? ' · ' + plural(k, 'prise') : ''}`;
+  if (n && n.complete) { const w = (n.reveilsListe || []).length; return `${hmShort(n.endormissement)} → ${hmShort(n.reveil)} · ${dur(sleepMin(n))}${w ? ' · ' + plural(w, 'réveil') : ''}${k ? ' · ' + plural(k, 'prise') : ''}`; }
   if (k) return `${plural(k, 'prise')} · horaires à compléter`;
   return 'Pas encore remplie';
 }
@@ -469,9 +482,10 @@ function openDraft() {
     if (n && n.complete) { S.draft = clone(n); S.prefill = ''; }
     else {
       const ln = lastNight(S.date), h = ln || Store.settings.heures;
-      S.draft = { coucher: h.coucher, endormissement: h.endormissement, reveil: h.reveil, lever: h.lever, reveils: null, qualite: null, stressCoucher: n?.stressCoucher ?? null, prises: clone(n?.prises || []) };
+      S.draft = { coucher: h.coucher, endormissement: h.endormissement, reveil: h.reveil, lever: h.lever, reveils: null, reveilsListe: [], qualite: null, stressCoucher: n?.stressCoucher ?? null, prises: clone(n?.prises || []) };
       S.prefill = ln ? 'Pré-remplie avec ta nuit précédente' : 'Pré-remplie avec tes heures habituelles';
     }
+    S.draft.reveilsListe = S.draft.reveilsListe || [];
     initNp(S.draft.coucher || '23:00');
   }
   if (S.view === 'repas') {
@@ -525,7 +539,7 @@ const stepper = (f, val, step = 5, label = 'Heure') => `<button type="button" cl
 const timeRow = (label, f, val, sub = '', step = 5) => `<div class="trow"><span class="name">${label}${sub ? `<br><span class="hint" style="font-size:12px">${sub}</span>` : ''}</span>${stepper(f, val, step, label)}</div>`;
 const stat = (v, l) => `<div class="stat"><div class="v">${v}</div><div class="l">${l}</div></div>`;
 const backBtn = () => `<button type="button" class="back" data-a="back">${ic('chevL', 20, 2.2)}${{ jour: "Aujourd'hui", historique: 'Historique', analyse: 'Analyse', reglages: 'Réglages' }[S.main]}</button>`;
-const sportTxt = e => `${(SPORT_TYPES.find(t => t[0] === e.sport?.type) || ['', '?'])[1]}${e.sport?.duree ? ' · ' + e.sport.duree + ' min' : ''} · intensité ${e.sport?.intensite}/3`;
+const sportTxt = e => `${(SPORT_TYPES.find(t => t[0] === e.sport?.type) || ['', '?'])[1]}${e.sport?.duree ? ' · ' + e.sport.duree + ' min' : ''} · intensité ${e.sport?.intensite}/3${e.sport?.prot ? ' · prot' : ''}`;
 const evLabel = e => e.type === 'sport' ? 'Sport · ' + sportTxt(e) : e.type === 'sieste' ? `Micro-sieste · ${e.val} min` : e.type === 'transit' ? `Transit · ${e.val}/5` : e.type === 'ballonne' ? `Ballonné · ${e.val === 2 ? 'fort' : 'léger'}` : EVT[e.type].nom;
 const boissonLabel = (b, n) => b.id === 'alcool' && n ? `Alcool · ${plural(n, 'verre')}` : (n > 1 ? `${b.nom} · ${n}` : b.nom);
 
@@ -544,9 +558,9 @@ function vJour() {
   const rows = st.map(x => `<button type="button" class="row" data-a="open" data-v="${x.v}" data-s="${x.s}"><span class="ico ${x.done ? 'done' : ''}">${ic(x.ico)}</span><span class="rt"><span class="t">${x.nom}</span><span class="s">${esc(x.sub)}</span></span>${x.done ? CHECK : '<span class="todo">À remplir</span>'}</button>`).join('');
   const enc = [...d.encas].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
   const encRow = `<button type="button" class="row" data-a="open" data-v="repas" data-s="encas"><span class="ico ${enc.length ? 'done' : ''}">${ic('apple')}</span><span class="rt"><span class="t">Encas</span><span class="s">${enc.length ? esc(enc.map(e => hmShort(e.heure) + ' ' + e.aliments.join(', ')).join(' · ')) : 'Aucun'}</span></span><span class="todo">${ic('plus', 20, 2.2)}</span></button>`;
-  const Q = [['cafe', 'cup', 'Café'], ['the', 'tea', 'Thé'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['encas', 'apple', 'Encas'], ['sieste', 'zz', 'Sieste'], ['transit', 'transit', 'Transit'], ['prise', 'pill', 'Prise nuit'], ['sport', 'dumbbell', 'Sport'], ['ballonne', 'wave', 'Ballonné']];
-  const cnt = t => t === 'encas' ? enc.length : t === 'prise' ? 0 : d.events.filter(e => e.type === t).length;
-  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${t === 'ballonne' ? 'warm' : ''}" ${t === 'sport' || t === 'ballonne' ? 'style="grid-column:span 2"' : ''} data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
+  const Q = [['cafe', 'cup', 'Café'], ['the', 'tea', 'Thé'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['sieste', 'zz', 'Sieste'], ['transit', 'transit', 'Transit'], ['ballonne', 'wave', 'Ballonné'], ['prise', 'pill', 'Prise nuit'], ['encas', 'apple', 'Encas'], ['sport', 'dumbbell', 'Sport']];
+  const cnt = t => t === 'encas' ? enc.length : t === 'prise' ? (getDay(date === lt ? nightDateForQuick() : date).nuit?.prises?.length || 0) : d.events.filter(e => e.type === t).length;
+  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${c ? 'on' : ''} ${c && t === 'ballonne' ? 'warm' : ''}" ${t === 'sport' || t === 'encas' ? 'style="grid-column:span 2"' : ''} data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
   const evs = [...d.events].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
   const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span>${e.type === 'sport' ? `<button type="button" class="rowbtn" data-a="sportEdit" data-id="${e.id}">${evLabel(e)}</button>` : `<span style="flex:1;min-width:0">${evLabel(e)}</span>`}<input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
   return `
@@ -592,9 +606,16 @@ function vNuit() {
     ${ordered ? '' : '<p class="warnbox">Les heures ne se suivent pas : vérifie-les.</p>'}
   </section>
   <section class="card"><p class="lbl">Stress au moment du coucher</p>${seg([[1, 'Faible'], [2, 'Moyen'], [3, 'Élevé']], D.stressCoucher, 'nv', 'data-f="stressCoucher"')}</section>
-  <div class="grid3">${stat(dur(diff(c, l)), 'au lit')}${stat(dur(diff(e, r)), 'de sommeil')}${stat(dur(diff(c, e)), "pour s'endormir")}</div>
+  <div class="grid3">${stat(dur(diff(c, l)), 'au lit')}${stat(dur(sleepMin(D)), 'de sommeil')}${stat(dur(diff(c, e)), "pour s'endormir")}</div>
+  ${awakeMin(D) ? `<p class="hint" style="margin-top:-4px">Sommeil calculé sans les ${dur(awakeMin(D))} passées éveillé pendant la nuit.</p>` : ''}
   <section class="card"><p class="lbl">Réveils dans la nuit</p>
-    ${seg([['0', 'Aucun'], ['1-2', '1 – 2'], ['3+', '3 et +']], D.reveils, 'nv', 'data-f="reveils"')}
+    ${D.reveilsListe.length ? D.reveilsListe.map((w, i) => `<div class="newbox" style="${i === 0 ? 'border-top:0;padding-top:0' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center"><b>Réveil ${i + 1}</b><button type="button" class="iconbtn" data-a="rvDel" data-id="${w.id}" aria-label="Supprimer ce réveil">${ic('x', 18)}</button></div>
+      ${timeRow('Réveillé vers', 'rv:' + w.id + ':debut', w.debut, '', 15)}
+      ${w.pasRendormi ? '' : timeRow('Rendormi vers', 'rv:' + w.id + ':fin', w.fin, '', 15)}
+      <div class="chips"><button type="button" class="chip ${w.pasRendormi ? 'on' : ''}" data-a="rvPas" data-id="${w.id}">Pas rendormi jusqu'au réveil</button></div>
+    </div>`).join('') : (D.reveils && D.reveils !== '0' && !D.reveilsListe.length ? `<p class="hint">Noté avant : ${D.reveils === '3+' ? '3 réveils ou plus' : '1 ou 2 réveils'}, sans les heures.</p>` : '<p class="hint">Aucun réveil noté.</p>')}
+    <button type="button" class="link" data-a="rvAdd">${ic('plus', 18, 2.2)}Ajouter un réveil</button>
     <p class="lbl" style="margin-top:6px">Qualité ressentie</p>
     ${seg([1, 2, 3, 4, 5].map(i => [i, i]), D.qualite, 'nv', 'data-f="qualite"')}
     <div class="ends"><span>Très mauvaise</span><span>Excellente</span></div>
@@ -678,7 +699,7 @@ function vRessenti() {
 /* ---------- Écran : Historique ---------- */
 function histoSub(d) {
   const p = [];
-  if (d.nuit && d.nuit.complete) p.push('Sommeil ' + dur(diff(nightMin(d.nuit.endormissement), nightMin(d.nuit.reveil))));
+  if (d.nuit && d.nuit.complete) p.push('Sommeil ' + dur(sleepMin(d.nuit)));
   const en = MOMENTS.map(m => d.ressenti[m.id]?.energie).filter(Boolean);
   if (en.length) p.push('Énergie ' + num(en.reduce((a, b) => a + b, 0) / en.length));
   const ball = MOMENTS.some(m => (d.ressenti[m.id]?.sym?.ballonne || 0) > 0) || d.events.some(e => e.type === 'ballonne');
@@ -768,6 +789,7 @@ function vSheet() {
     <p class="lbl">Type</p>${seg(SPORT_TYPES, sh.type, 'spType')}
     <p class="lbl">Intensité</p>${seg(SPORT_INT, sh.intensite, 'spInt')}
     <p class="lbl">Durée</p><div class="chips">${[15, 30, 45, 60, 75, 90, 120].map(m => `<button type="button" class="chip ${sh.duree === m ? 'on' : ''}" data-a="spDur" data-v="${m}">${m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '')}</button>`).join('')}</div>
+    <div class="chips"><button type="button" class="chip ${sh.prot ? 'on' : ''}" data-a="spProt">Prot (whey)</button></div>
     ${timeRow('Heure de début', 'sp', sh.heure)}
     <button type="button" class="primary" data-a="spSave">${sh.id ? 'Enregistrer' : 'Ajouter la séance'}</button>`;
   if (sh.kind === 'familles') body = `<h2>« ${esc(sh.name)} »</h2><p class="hint">Dans quelle(s) famille(s) ? Ça servira à repérer ce qui peut ballonner.</p><div class="chips">${FAMILLES.map(f => `<button type="button" class="chip ${sh.sel.includes(f) ? 'on' : ''}" data-a="famToggle" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div><button type="button" class="primary" data-a="famOk">Valider</button>${sh.mode === 'edit' ? '<button type="button" class="link danger" data-a="famDelete">Supprimer cet aliment de la liste</button>' : ''}`;
@@ -811,9 +833,10 @@ function addAlimToDraft(nom) {
   S.alimQ = ''; S.refocus = true;
 }
 function setTime(f, v) {
+  if (f.startsWith('rv:')) { const [, id, k] = f.split(':'); const w = S.draft.reveilsListe.find(x => x.id === id); if (w) w[k] = v; return; }
   if (f === 'np') S.np.heure = v; else if (f === 'sp') S.sheet.heure = v; else S.draft[f] = v;
 }
-function getTime(f) { return f === 'np' ? S.np.heure : f === 'sp' ? S.sheet.heure : S.draft[f]; }
+function getTime(f) { if (f.startsWith('rv:')) { const [, id, k] = f.split(':'); return S.draft.reveilsListe.find(x => x.id === id)?.[k]; } return f === 'np' ? S.np.heure : f === 'sp' ? S.sheet.heure : S.draft[f]; }
 
 const A = {
   noop() {},
@@ -830,17 +853,18 @@ const A = {
     if (['cafe', 'the', 'alcool', 'gazeux'].includes(t)) addEvent(t);
     else if (t === 'encas') goForm('repas', 'encas');
     else if (t === 'prise') { initNp(S.date === logicalToday() ? nowHM() : (Store.settings.heures.coucher)); const nd = nightDateForQuick(); openSheet({ kind: 'prise', date: nd, stress: getDay(nd).nuit?.stressCoucher ?? null }); }
-    else if (t === 'sport') openSheet({ kind: 'sport', type: null, intensite: null, duree: null, heure: S.date === logicalToday() ? nowHM() : '18:00' });
+    else if (t === 'sport') openSheet({ kind: 'sport', type: null, intensite: null, duree: null, prot: false, heure: S.date === logicalToday() ? nowHM() : '18:00' });
     else openSheet({ kind: t });
   },
-  sportEdit(ds) { const e = getDay(S.date).events.find(x => x.id === ds.id); if (!e) return; openSheet({ kind: 'sport', id: e.id, type: e.sport?.type || null, intensite: e.sport?.intensite || null, duree: e.sport?.duree || null, heure: e.heure }); },
+  sportEdit(ds) { const e = getDay(S.date).events.find(x => x.id === ds.id); if (!e) return; openSheet({ kind: 'sport', id: e.id, type: e.sport?.type || null, intensite: e.sport?.intensite || null, duree: e.sport?.duree || null, prot: !!e.sport?.prot, heure: e.heure }); },
   spType(ds) { S.sheet.type = ds.v; render(); },
   spInt(ds) { S.sheet.intensite = +ds.v; render(); },
   spDur(ds) { S.sheet.duree = S.sheet.duree === +ds.v ? null : +ds.v; render(); },
+  spProt() { S.sheet.prot = !S.sheet.prot; render(); },
   spSave() {
     const sh = S.sheet;
     if (!sh.type || !sh.intensite) return toast("Choisis le type et l'intensité");
-    const d = ensureDay(S.date), sport = { type: sh.type, intensite: sh.intensite, duree: sh.duree };
+    const d = ensureDay(S.date), sport = { type: sh.type, intensite: sh.intensite, duree: sh.duree, prot: !!sh.prot };
     if (sh.id) { const e = d.events.find(x => x.id === sh.id); if (e) { e.heure = sh.heure; e.sport = sport; } }
     else d.events.push({ id: newId(), type: 'sport', heure: sh.heure, sport });
     Store.saveDay(S.date); closeSheet(); toast(sh.id ? 'Séance modifiée' : 'Séance ajoutée');
@@ -855,6 +879,16 @@ const A = {
   npProd(ds) { const pr = prod(ds.id); const ld = lastDose(ds.id); S.np.produit = ds.id; S.np.dose = ld != null ? ld : pr.doses[0]; render(); },
   npDose(ds) { S.np.dose = +ds.v; render(); },
   priseAdd() { if (!S.np.produit) return toast("Ajoute d'abord un produit dans les Réglages"); S.draft.prises.push({ id: newId(), produit: S.np.produit, dose: S.np.dose, heure: S.np.heure }); render(); toast('Prise ajoutée — pense à enregistrer la nuit'); },
+  rvAdd() {
+    const D = S.draft, e = nightMin(D.endormissement) ?? 300, r = nightMin(D.reveil) ?? 780;
+    const last = D.reveilsListe[D.reveilsListe.length - 1];
+    const start = last && !last.pasRendormi && last.fin ? nightMin(last.fin) + 60 : Math.round(((e + r) / 2) / 15) * 15;
+    const debut = fromMin(start + 18 * 60);
+    D.reveilsListe.push({ id: newId(), debut, fin: fromMin(toMin(debut) + 30), pasRendormi: false });
+    render();
+  },
+  rvDel(ds) { S.draft.reveilsListe = S.draft.reveilsListe.filter(w => w.id !== ds.id); render(); },
+  rvPas(ds) { const w = S.draft.reveilsListe.find(x => x.id === ds.id); if (w) { w.pasRendormi = !w.pasRendormi; if (!w.pasRendormi && !w.fin) w.fin = fromMin(toMin(w.debut) + 30); } render(); },
   priseDel(ds) { S.draft.prises = S.draft.prises.filter(p => p.id !== ds.id); render(); },
   psStress(ds) { S.sheet.stress = S.sheet.stress === +ds.v ? null : +ds.v; render(); },
   priseQuick() {
@@ -870,6 +904,8 @@ const A = {
   saveNuit() {
     const d = ensureDay(S.date);
     d.nuit = Object.assign(clone(S.draft), { complete: true });
+    d.nuit.reveilsListe.sort((a, b) => nightMin(a.debut) - nightMin(b.debut));
+    if (d.nuit.reveilsListe.length || !d.nuit.reveils) d.nuit.reveils = reveilsCat(d.nuit.reveilsListe);
     Store.saveDay(S.date); history.back(); toast('Nuit enregistrée');
   },
   clearNuit() { if (!confirm('Effacer cette nuit et ses prises ?')) return; ensureDay(S.date).nuit = null; Store.saveDay(S.date); history.back(); },
@@ -1031,15 +1067,15 @@ function download(name, text, type) {
 function exportCsv() {
   const s = Store.settings, P = s.produits, SY = allSyms();
   const bTxt = b => BOISSONS.filter(x => (b?.[x.id] || 0) > 0).map(x => x.nom + (b[x.id] > 1 ? ' x' + b[x.id] : '')).join(' + ');
-  const H = ['date', 'coucher', 'endormissement', 'reveil', 'lever', 'temps_au_lit_min', 'sommeil_min', 'latence_min', 'reveils_nuit', 'qualite_sommeil', 'stress_coucher', 'prises'];
+  const H = ['date', 'coucher', 'endormissement', 'reveil', 'lever', 'temps_au_lit_min', 'sommeil_min', 'latence_min', 'reveils_nuit', 'nb_reveils', 'temps_eveille_nuit_min', 'reveils_detail', 'qualite_sommeil', 'stress_coucher', 'prises'];
   P.forEach(p => H.push(`${slug(p.nom)}_total_${p.unite}`)); H.push('derniere_prise');
   ['petitdej', 'dejeuner', 'diner'].forEach(r => H.push(`${r}_heure`, `${r}_saute`, `${r}_aliments`, `${r}_familles`, `${r}_quantite`, `${r}_boissons`, `${r}_note`));
-  H.push('sport_seances', 'sport_minutes', 'sport_intensite_max', 'sport_derniere_heure', 'encas', 'encas_familles', 'nb_cafe', 'dernier_cafe', 'nb_the', 'nb_alcool', 'nb_gazeux', 'siestes_min', 'transit_evenements', 'ballonne_evenements');
+  H.push('sport_seances', 'sport_minutes', 'sport_intensite_max', 'sport_prot', 'sport_derniere_heure', 'encas', 'encas_familles', 'nb_cafe', 'dernier_cafe', 'nb_the', 'nb_alcool', 'nb_gazeux', 'siestes_min', 'transit_evenements', 'ballonne_evenements');
   MOMENTS.forEach(m => { H.push(`${m.id}_rempli`, `${m.id}_energie`, `${m.id}_humeur`, `${m.id}_stress`); SY.forEach(x => H.push(`${m.id}_${x.col}`)); H.push(`${m.id}_ballonne_depuis`, `${m.id}_transit`, `${m.id}_note`); });
   const rows = Object.keys(Store.days).sort().map(date => {
     const d = normDay(Store.days[date], date), n = d.nuit || {}, o = { date };
     const c = nightMin(n.coucher), e = nightMin(n.endormissement), r = nightMin(n.reveil), l = nightMin(n.lever);
-    if (n.complete) Object.assign(o, { coucher: n.coucher, endormissement: n.endormissement, reveil: n.reveil, lever: n.lever, temps_au_lit_min: diff(c, l) ?? '', sommeil_min: diff(e, r) ?? '', latence_min: diff(c, e) ?? '', reveils_nuit: n.reveils ?? '', qualite_sommeil: n.qualite ?? '' });
+    if (n.complete) Object.assign(o, { coucher: n.coucher, endormissement: n.endormissement, reveil: n.reveil, lever: n.lever, temps_au_lit_min: diff(c, l) ?? '', sommeil_min: sleepMin(n) ?? '', latence_min: diff(c, e) ?? '', reveils_nuit: n.reveils ?? '', nb_reveils: (n.reveilsListe || []).length, temps_eveille_nuit_min: awakeMin(n), reveils_detail: (n.reveilsListe || []).map(w => `${w.debut}-${w.pasRendormi ? 'réveil' : w.fin}`).join(' | '), qualite_sommeil: n.qualite ?? '' });
     o.stress_coucher = n.stressCoucher ?? '';
     const pr = [...(n.prises || [])].sort((a, b) => nightMin(a.heure) - nightMin(b.heure));
     o.prises = pr.map(p => `${p.heure} ${prod(p.produit)?.nom || p.produit} ${doseTxt(p.dose, prod(p.produit)?.unite || '')}`).join(' | ');
@@ -1050,6 +1086,7 @@ function exportCsv() {
     o.sport_seances = sp.map(x => `${x.heure} ${sportTxt(x)}`).join(' | ');
     o.sport_minutes = sp.reduce((a, x) => a + (x.sport?.duree || 0), 0) || '';
     o.sport_intensite_max = sp.length ? Math.max(...sp.map(x => x.sport?.intensite || 0)) : '';
+    o.sport_prot = sp.length ? (sp.some(x => x.sport?.prot) ? 1 : 0) : '';
     o.sport_derniere_heure = sp.length ? sp[sp.length - 1].heure : '';
     o.encas = d.encas.map(x => `${x.heure} ${x.aliments.join(' + ')}`).join(' | ');
     o.encas_familles = famillesOf(d.encas.flatMap(x => x.aliments)).join(' + ');
