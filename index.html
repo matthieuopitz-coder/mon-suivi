@@ -36,6 +36,7 @@ b{font-weight:600}
 .trow .name{flex:1;line-height:19px;min-width:0}
 .step{width:44px;height:44px;border-radius:12px;border:1px solid #D5D9E0;background:#fff;font-size:20px;padding:0;flex:none}
 input.time{-webkit-appearance:none;appearance:none;width:84px;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;text-align:center;font-size:18px;font-weight:600;padding:0 6px;flex:none}
+input.num{width:84px;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;text-align:center;font-size:18px;font-weight:600;padding:0 6px;flex:none}
 input.time.sm{width:76px;font-size:15px}
 input.time::placeholder{color:#9AA1AD;font-weight:400}
 input.txt{width:100%;height:44px;border:1px solid #D5D9E0;border-radius:12px;background:#fff;padding:0 12px;font-size:16px}
@@ -105,7 +106,7 @@ textarea{width:100%;min-height:64px;border:1px solid #D5D9E0;border-radius:12px;
 <div id="app"></div>
 <div id="toast" hidden></div>
 <script type="module">
-const VERSION = 'V1.09';
+const VERSION = 'V1.10';
 
 // ===================== CONFIGURATION FIREBASE =====================
 // Remplace ce bloc par celui copié depuis la console Firebase
@@ -152,8 +153,7 @@ const BOISSONS = [
   { id: 'eau', nom: 'Eau', max: 1 },
   { id: 'alcool', nom: 'Alcool', max: 4 },
   { id: 'gazeux', nom: 'Gazeux', max: 3 },
-  { id: 'cafe', nom: 'Café', max: 3 },
-  { id: 'the', nom: 'Thé', max: 3 }
+  { id: 'cafe', nom: 'Café', max: 3 }
 ];
 const EVT = {
   cafe: { nom: 'Café', ico: 'cup' }, the: { nom: 'Thé', ico: 'tea' }, alcool: { nom: 'Alcool', ico: 'wine' },
@@ -558,9 +558,9 @@ function vJour() {
   const rows = st.map(x => `<button type="button" class="row" data-a="open" data-v="${x.v}" data-s="${x.s}"><span class="ico ${x.done ? 'done' : ''}">${ic(x.ico)}</span><span class="rt"><span class="t">${x.nom}</span><span class="s">${esc(x.sub)}</span></span>${x.done ? CHECK : '<span class="todo">À remplir</span>'}</button>`).join('');
   const enc = [...d.encas].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
   const encRow = `<button type="button" class="row" data-a="open" data-v="repas" data-s="encas"><span class="ico ${enc.length ? 'done' : ''}">${ic('apple')}</span><span class="rt"><span class="t">Encas</span><span class="s">${enc.length ? esc(enc.map(e => hmShort(e.heure) + ' ' + e.aliments.join(', ')).join(' · ')) : 'Aucun'}</span></span><span class="todo">${ic('plus', 20, 2.2)}</span></button>`;
-  const Q = [['cafe', 'cup', 'Café'], ['the', 'tea', 'Thé'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['sieste', 'zz', 'Sieste'], ['transit', 'transit', 'Transit'], ['ballonne', 'wave', 'Ballonné'], ['prise', 'pill', 'Prise nuit'], ['encas', 'apple', 'Encas'], ['sport', 'dumbbell', 'Sport']];
+  const Q = [['cafe', 'cup', 'Café'], ['alcool', 'wine', 'Alcool'], ['gazeux', 'bubbles', 'Gazeux'], ['sieste', 'zz', 'Sieste'], ['transit', 'transit', 'Transit'], ['ballonne', 'wave', 'Ballonné'], ['prise', 'pill', 'Prise nuit'], ['encas', 'apple', 'Encas'], ['sport', 'dumbbell', 'Sport']];
   const cnt = t => t === 'encas' ? enc.length : t === 'prise' ? (getDay(date === lt ? nightDateForQuick() : date).nuit?.prises?.length || 0) : d.events.filter(e => e.type === t).length;
-  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${c ? 'on' : ''} ${c && t === 'ballonne' ? 'warm' : ''}" ${t === 'sport' || t === 'encas' ? 'style="grid-column:span 2"' : ''} data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
+  const quick = Q.map(([t, i, l]) => { const c = cnt(t); return `<button type="button" class="qa ${c ? 'on' : ''} ${c && t === 'ballonne' ? 'warm' : ''}" ${['sport', 'encas', 'prise'].includes(t) ? 'style="grid-column:span 2"' : ''} data-a="quick" data-t="${t}">${ic(i)}<span>${l}</span>${c ? `<span class="badge">${c}</span>` : ''}</button>`; }).join('');
   const evs = [...d.events].sort((a, b) => dayMin(a.heure) - dayMin(b.heure));
   const journal = evs.length ? `<section class="card"><p class="lbl">Journal de la journée</p><div>${evs.map(e => `<div class="listrow"><span class="ico" style="width:32px;height:32px">${ic(EVT[e.type].ico, 18)}</span>${e.type === 'sport' ? `<button type="button" class="rowbtn" data-a="sportEdit" data-id="${e.id}">${evLabel(e)}</button>` : `<span style="flex:1;min-width:0">${evLabel(e)}</span>`}<input type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="hh:mm" class="time sm" value="${e.heure}" data-ch="evtTime" data-id="${e.id}" aria-label="Heure"><button type="button" class="iconbtn" data-a="evtDel" data-id="${e.id}" aria-label="Supprimer">${ic('x', 18)}</button></div>`).join('')}</div></section>` : '';
   return `
@@ -788,9 +788,9 @@ function vSheet() {
   if (sh.kind === 'sport') body = `<h2>${sh.id ? 'Modifier la séance' : 'Séance de sport'}</h2>
     <p class="lbl">Type</p>${seg(SPORT_TYPES, sh.type, 'spType')}
     <p class="lbl">Intensité</p>${seg(SPORT_INT, sh.intensite, 'spInt')}
-    <p class="lbl">Durée</p><div class="chips">${[15, 30, 45, 60, 75, 90, 120].map(m => `<button type="button" class="chip ${sh.duree === m ? 'on' : ''}" data-a="spDur" data-v="${m}">${m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 : '')}</button>`).join('')}</div>
-    <div class="chips"><button type="button" class="chip ${sh.prot ? 'on' : ''}" data-a="spProt">Prot (whey)</button></div>
+    <div class="trow"><span class="name">Durée</span><input class="num" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="—" value="${sh.duree || ''}" data-ch="spDur" aria-label="Durée en minutes"><span style="width:44px;color:var(--mute)">min</span></div>
     ${timeRow('Heure de début', 'sp', sh.heure)}
+    <p class="lbl">Prot</p>${seg([[0, 'Non'], [1, 'Oui']], sh.prot ? 1 : 0, 'spProt')}
     <button type="button" class="primary" data-a="spSave">${sh.id ? 'Enregistrer' : 'Ajouter la séance'}</button>`;
   if (sh.kind === 'familles') body = `<h2>« ${esc(sh.name)} »</h2><p class="hint">Dans quelle(s) famille(s) ? Ça servira à repérer ce qui peut ballonner.</p><div class="chips">${FAMILLES.map(f => `<button type="button" class="chip ${sh.sel.includes(f) ? 'on' : ''}" data-a="famToggle" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div><button type="button" class="primary" data-a="famOk">Valider</button>${sh.mode === 'edit' ? '<button type="button" class="link danger" data-a="famDelete">Supprimer cet aliment de la liste</button>' : ''}`;
   if (sh.kind === 'favoris') {
@@ -859,8 +859,7 @@ const A = {
   sportEdit(ds) { const e = getDay(S.date).events.find(x => x.id === ds.id); if (!e) return; openSheet({ kind: 'sport', id: e.id, type: e.sport?.type || null, intensite: e.sport?.intensite || null, duree: e.sport?.duree || null, prot: !!e.sport?.prot, heure: e.heure }); },
   spType(ds) { S.sheet.type = ds.v; render(); },
   spInt(ds) { S.sheet.intensite = +ds.v; render(); },
-  spDur(ds) { S.sheet.duree = S.sheet.duree === +ds.v ? null : +ds.v; render(); },
-  spProt() { S.sheet.prot = !S.sheet.prot; render(); },
+  spProt(ds) { S.sheet.prot = ds.v === '1'; render(); },
   spSave() {
     const sh = S.sheet;
     if (!sh.type || !sh.intensite) return toast("Choisis le type et l'intensité");
@@ -1027,6 +1026,7 @@ const CH = {
   priseTime(v, ds) { const p = S.draft.prises.find(x => x.id === ds.id); if (p && v) { p.heure = v; render(); } },
   habit(v, ds) { if (v) { Store.settings.heures[ds.f] = v; Store.saveSettings(); } },
   prodDoses(v, ds) { const p = prod(ds.id); const doses = v.split(/[\s;]+/).map(parseDose).filter(x => x > 0); if (doses.length) { p.doses = doses; Store.saveSettings(); } render(); },
+  spDur(v, ds, el) { const n = parseInt(String(v).replace(/\D/g, ''), 10); S.sheet.duree = n > 0 && n <= 600 ? n : null; el.value = S.sheet.duree || ''; },
   importFile(v, ds, el) { const f = el.files[0]; if (f) importJson(f); el.value = ''; }
 };
 document.addEventListener('click', e => {
